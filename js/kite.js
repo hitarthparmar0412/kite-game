@@ -1,0 +1,173 @@
+// Kites, thread, flight model and the clash rules.
+import * as THREE from 'three';
+import { patch, shared, merge, T } from './world.js';
+const V = (x, y, z) => new THREE.Vector3(x, y, z), cl = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
+
+/* ---------- looks ---------- */
+export const DESIGNS = [
+  { n: 'Gulabi', c: ['#e8265f', '#fbf3e4', '#f6b51e'], k: 'dot' }, { n: 'Half moon', c: ['#1672b8', '#fdf6e6', '#e8265f'], k: 'moon' },
+  { n: 'Patti', c: ['#f5a81c', '#c8202f', '#fdf6e6'], k: 'stripe' }, { n: 'Leheriya', c: ['#0f9a8a', '#fbe9c0', '#e8265f'], k: 'zig' },
+  { n: 'Split', c: ['#7a2f9c', '#f7c233', '#fdf6e6'], k: 'half' }, { n: 'Chokdi', c: ['#d8391f', '#1a1c2c', '#f7ead0'], k: 'check' },
+  { n: 'White tail', c: ['#f8f3e8', '#d9264b', '#1b6fb0'], k: 'band' }, { n: 'Leaf', c: ['#3f9c3a', '#fbe25a', '#fdf6e6'], k: 'dot' }];
+export function drawDesign(cv, d, S = 512) {
+  cv.width = cv.height = S; const g = cv.getContext('2d'), [a, b, c] = d.c, s = S / 512; g.scale(s, s); g.fillStyle = a; g.fillRect(0, 0, 512, 512);
+  if (d.k === 'dot') { g.fillStyle = b; g.beginPath(); g.arc(256, 238, 84, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(256, 238, 48, 0, 7); g.fill(); g.beginPath(); g.moveTo(256, 512); g.lineTo(150, 400); g.lineTo(362, 400); g.fill(); }
+  if (d.k === 'moon') { g.fillStyle = b; g.beginPath(); g.arc(256, 226, 100, 0, 7); g.fill(); g.fillStyle = a; g.beginPath(); g.arc(256, 186, 92, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(256, 512); g.lineTo(140, 396); g.lineTo(372, 396); g.fill(); }
+  if (d.k === 'stripe') { for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? b : c; g.fillRect(0, 60 + i * 78, 512, 36); } }
+  if (d.k === 'zig') { for (let j = 0; j < 7; j++) { g.strokeStyle = j % 2 ? b : c; g.lineWidth = 20; g.beginPath(); for (let i = 0; i <= 16; i++) g.lineTo(i * 32, 50 + j * 72 + (i % 2) * 34); g.stroke(); } }
+  if (d.k === 'half') { g.fillStyle = b; g.fillRect(256, 0, 256, 512); g.fillStyle = c; g.beginPath(); g.moveTo(256, 150); g.lineTo(330, 244); g.lineTo(256, 338); g.lineTo(182, 244); g.fill(); }
+  if (d.k === 'check') { g.fillStyle = b; g.save(); g.translate(256, 256); g.rotate(Math.PI / 4); for (let i = -4; i < 4; i++) for (let j = -4; j < 4; j++) if ((i + j) & 1) g.fillRect(i * 92, j * 92, 92, 92); g.restore(); g.fillStyle = c; g.beginPath(); g.arc(256, 256, 40, 0, 7); g.fill(); }
+  if (d.k === 'band') { g.fillStyle = b; g.fillRect(0, 300, 512, 212); g.fillStyle = c; g.fillRect(0, 280, 512, 26); g.beginPath(); g.arc(256, 180, 44, 0, 7); g.fill(); }
+  // tissue grain, glued hem, creases
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${i % 2 ? '255,255,255' : '60,30,20'},${.015 + Math.random() * .035})`; g.fillRect(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 46, 1); }
+  g.strokeStyle = 'rgba(40,20,10,.10)'; g.lineWidth = 1.5; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(Math.random() * 512, Math.random() * 512); g.lineTo(Math.random() * 512, Math.random() * 512); g.stroke(); }
+  g.strokeStyle = 'rgba(60,30,10,.28)'; g.lineWidth = 9; g.beginPath(); g.moveTo(256, 0); g.lineTo(512, 256); g.lineTo(256, 512); g.lineTo(0, 256); g.closePath(); g.stroke(); return cv;
+}
+let G0, S0; const texs = [];
+function kiteGeo() {
+  if (G0) return G0; const n = 16, p = [], u = [], ix = []; const at = (a, b) => { const x = (a - b) / 2, y = (a + b) / 2; p.push(x * .56, y * .5, -.62 * x * x * .56 - .04 * y * y); u.push(x * .5 + .5, y * .5 + .5); };
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) at(i / n * 2 - 1, j / n * 2 - 1);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const k = i * (n + 1) + j; ix.push(k, k + n + 1, k + n + 2, k, k + n + 2, k + 1); }
+  const k = p.length / 3; p.push(0, -.44, -.005, -.10, -.62, -.03, .10, -.62, -.03); u.push(.5, .12, .3, .02, .7, .02); ix.push(k, k + 1, k + 2);
+  G0 = new THREE.BufferGeometry(); G0.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G0.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); G0.setIndex(ix); G0.computeVertexNormals();
+  const sp = []; sp.push([new THREE.CylinderGeometry(.0065, .0065, 1.02, 6), T(0, -.01, .012), '#7a5a34']); const N = 14; for (let i = 0; i < N; i++) { const f = t => { const x = (t * 2 - 1) * .56, X = x / .56; return V(x, .015 + .13 * (1 - X * X), -.62 * X * X * .56 + .012); }; const a = f(i / N), b = f((i + 1) / N), d = b.clone().sub(a), l = d.length(); sp.push([new THREE.CylinderGeometry(.005, .005, l * 1.05, 5), new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), V(1, 1, 1)), '#8a6a40']); }
+  S0 = merge(sp); return G0;
+}
+export function kiteTexture(i) { if (!texs[i]) { const t = new THREE.CanvasTexture(drawDesign(document.createElement('canvas'), DESIGNS[i])); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; texs[i] = t; } return texs[i]; }
+let spar;
+export class KiteMesh extends THREE.Group {
+  constructor(i) { super(); kiteGeo(); this.flap = { value: Math.random() * 9 }; this.str = { value: 1 };
+    this.mat = patch(new THREE.MeshStandardMaterial({ map: kiteTexture(i), side: THREE.DoubleSide, roughness: .62 }), { uniforms: { uFlap: this.flap, uStr: this.str }, vHead: 'uniform float uFlap,uStr;',
+      vBegin: 'float e_=smoothstep(.1,.56,abs(position.x)+abs(position.y)*.9); transformed.z+=sin(uFlap*17.+position.x*13.+position.y*9.)*.020*e_*uStr+sin(uFlap*29.-position.y*21.)*.010*e_*uStr; if(position.y<-.45) transformed.z+=sin(uFlap*23.)*.05*uStr;',
+      fOut: 'float tr_=max(0.,dot(-normal,uSunV)); outgoingLight+=pow(diffuseColor.rgb,vec3(1.25))*uSunC*(tr_*.62+.05)+diffuseColor.rgb*uNight*vec3(.42,.36,.32);', noFogA: true });
+    this.paper = new THREE.Mesh(G0, this.mat); this.add(this.paper); spar = spar || patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 })); this.add(new THREE.Mesh(S0, spar)); this.frustumCulled = false; }
+  skin(i) { this.mat.map = kiteTexture(i); }
+}
+
+/* ---------- thread: camera-facing ribbon that never gets thinner than a pixel ---------- */
+const LN = 30;
+export class Thread extends THREE.Mesh {
+  constructor(color) {
+    const g = new THREE.BufferGeometry(), a = n => new THREE.BufferAttribute(new Float32Array(LN * 2 * n), n); g.setAttribute('position', a(3)); g.setAttribute('nx', a(3)); g.setAttribute('sd', a(1)); const ix = [];
+    for (let i = 0; i < LN; i++) { g.attributes.sd.array[i * 2] = -1; g.attributes.sd.array[i * 2 + 1] = 1; if (i < LN - 1) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } g.setIndex(ix);
+    super(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uC: { value: new THREE.Color(color) }, uRes: Thread.res, uW: { value: 1.5 }, uSunC: shared.uSunC, uNight: shared.uNight, uHot: { value: 0 } },
+      vertexShader: 'attribute vec3 nx; attribute float sd; uniform vec2 uRes; uniform float uW; varying float vS,vD; void main(){ vec4 a=projectionMatrix*modelViewMatrix*vec4(position,1.), b=projectionMatrix*modelViewMatrix*vec4(nx,1.); vec2 A=a.xy/max(a.w,.05),B=b.xy/max(b.w,.05); vec2 d=(B-A)*uRes; d=length(d)<1e-4?vec2(0.,1.):normalize(d); float w=max(uW,uRes.y*.0035/max(a.w,.3)); a.xy+=vec2(-d.y,d.x)*sd*(w+1.)/uRes*a.w; vS=sd*(w+1.); vD=w; gl_Position=a; }',
+      fragmentShader: 'uniform vec3 uC,uSunC; uniform float uNight,uHot; varying float vS,vD; void main(){ float a=1.-smoothstep(vD-1.,vD+1.,abs(vS)); vec3 c=uC*(uSunC*.30+vec3(.22,.24,.28)*(1.-uNight*.2)); c=mix(c,vec3(3.,1.5,.6),uHot); gl_FragColor=vec4(c,a*.92); }' }));
+    this.frustumCulled = false; this.renderOrder = 5; this.pts = Array.from({ length: LN }, () => V(0, 0, 0));
+  }
+  /** from hand a to kite b with sag; m = optional contact point pulled tight */
+  set(a, b, sag, m, ms = .7) {
+    const P = this.pts; for (let i = 0; i < LN; i++) { const t = i / (LN - 1), p = P[i]; if (m) { if (t < ms) { const k = t / ms; p.lerpVectors(a, m, k); p.y -= sag * 1.6 * k * (1 - k); } else { const k = (t - ms) / (1 - ms); p.lerpVectors(m, b, k); p.y -= sag * .6 * k * (1 - k); } } else { p.lerpVectors(a, b, t); p.y -= sag * 4 * t * (1 - t); } } this.flush();
+  }
+  flush() { const g = this.geometry.attributes, a = g.position.array, n = g.nx.array, P = this.pts; for (let i = 0; i < LN; i++) { const p = P[i], q = i < LN - 1 ? P[i + 1] : null, o = i ? P[i - 1] : null; for (let k = 0; k < 2; k++) { const j = (i * 2 + k) * 3; a[j] = p.x; a[j + 1] = p.y; a[j + 2] = p.z; n[j] = q ? q.x : 2 * p.x - o.x; n[j + 1] = q ? q.y : 2 * p.y - o.y; n[j + 2] = q ? q.z : 2 * p.z - o.z; } } g.position.needsUpdate = g.nx.needsUpdate = true; }
+}
+Thread.res = { value: new THREE.Vector2(1, 1) };
+
+/* ---------- wind ----------
+   One field drives everything: the kite, the trees, the sound and the wind arrow. Gust fronts travel downwind across the city. */
+shared.uWind = shared.uWind || { value: new THREE.Vector4(0, -8, .5, 0) };
+export const Wind = {
+  base: 8, t: 0, veer: 0,
+  set(strength, t = 0) { this.base = 6.5 + (strength - .85) / .55 * 4; this.t = t; shared.uWind.value.w = t * this.base; this.step(0); },
+  step(dt) { const w = shared.uWind.value; this.t += dt; const t = this.t; this.veer = .155 * Math.sin(t * .061) + .085 * Math.sin(t * .137 + 2.1); w.x = Math.sin(this.veer) * this.base; w.y = -Math.cos(this.veer) * this.base; w.w += this.base * dt; w.z = this.gust(0, -30); },
+  /** gust 0..1 at a point on the map. The same formula runs in the tree shader. */
+  gust(x, z, ahead = 0) { const w = shared.uWind.value, l = Math.hypot(w.x, w.y) || 1, dx = w.x / l, dz = w.y / l, s = x * dx + z * dz - w.w - ahead, c = -x * dz + z * dx; return cl(.5 + .34 * Math.sin(s * .052 + 1.3 * Math.sin(c * .023 + 1.1)) + .26 * Math.sin(s * .021 + c * .017 + 2), 0, 1); },
+  speed(x, y, z) { return this.base * Math.pow(Math.max(y, 2) / 12, .2) * (.72 + .6 * this.gust(x, z)); },
+  at(p, o) { const w = shared.uWind.value, b = this.base, U = this.speed(p.x, p.y, p.z), t = this.t, k = U * (.035 + .16 * cl(1 - (p.y - 8) / 14, 0, 1)); o.x = w.x / b * U + k * Math.sin(t * 2.3 + p.z * .19 + p.y * .13); o.y = k * .55 * Math.sin(t * 2.9 + p.x * .21 + 1.7); o.z = w.y / b * U + k * .6 * Math.sin(t * 1.9 + p.x * .17 + p.y * .11 + .6); return U; }
+};
+
+/* ---------- flight: a paper plate on a thread, solved 120 times a second ---------- */
+export const THREADS = [{ n: 'Balanced', coat: 1, hp: 100, d: 'Good at everything' }, { n: 'Sharp glass', coat: 1.28, hp: 84, d: 'Cuts faster, wears faster' }, { n: 'Nine-cord', coat: .84, hp: 126, d: 'Hard to cut, slow to cut others' }];
+export const LMIN = 18, LMAX = 128, H = 1 / 120; const MASS = .35, REEL = .14, WT = 1.2, PLATE = .30, TILT = .61;
+const eR = V(0, 0, 0), eU = V(0, 0, 0), eE = V(0, 0, 0), Wv = V(0, 0, 0), Va = V(0, 0, 0), Nv = V(0, 0, 0), Fo = V(0, 0, 0);
+export class Flyer {
+  constructor(anchor, coat = 1, hp = 100) { this.a = anchor; this.coat = coat; this.max = hp; this.pos = V(0, 0, 0); this.vel = V(0, 0, 0); this.n = V(0, 0, -1); this.reset(); }
+  reset(L = 15, el = .42, az = 0) { Object.assign(this, { az, el, L, d: L, nose: 0, om: 0, tx: 0, ty: .15, tvx: 0, tvy: 0, T: .5, N: 12, v: 0, act: 0, hp: this.max, over: 0, drag: 1, launch: 5, slack: 0, U: 8, g: .5, end: 0, rem: 0, spin: 1, eh: el, down: 0, minL: 0 }); this.vel.set(0, 0, 0); this.place(); }
+  axes() { const c = Math.cos(this.el), s = Math.sin(this.el), C = Math.cos(this.az), S = Math.sin(this.az); eE.set(S * c, s, -C * c); eR.set(C, 0, S); eU.set(-S * s, c, C * s); }
+  place() { this.axes(); this.n.copy(eE); this.d = Math.min(this.d, this.L); this.pos.copy(eE).multiplyScalar(this.d).add(this.a); }
+  /** inp {x,y} steering -1..1, act -1 (pull) .. +1 (let out). Runs in fixed 1/120 s slices so every frame rate flies the same. */
+  step(dt, inp, act, pro, sens = 1) { this.rem += dt; let n = 0; while (this.rem >= H - 1e-7 && n++ < 24) { this.rem -= H; this.sub(inp, act, pro, sens); } if (this.rem > H) this.rem = 0; }
+  sub(inp, act, pro, sens) {
+    const dt = H; let ix = inp.x, iy = inp.y; if (this.launch > 0) { this.launch = this.L > 36 || this.launch < dt ? 0 : this.launch - dt; act = 1; ix = iy = 0; pro = false; }
+    const lo = this.L <= LMIN && act < 0, hi = this.L >= LMAX && act > 0; if (lo || hi) act = 0; this.end = lo ? -1 : hi ? 1 : 0; this.act = act;
+    this.axes(); this.U = Wind.at(this.pos, Wv); this.g = Wind.gust(this.pos.x, this.pos.z); Va.copy(Wv).sub(this.vel); const sp = Va.length(), ve = Va.dot(eE), vx = this.vel.dot(eR), vy = this.vel.dot(eU), auth = cl(sp / 8, .3, 1.35);
+    // ---- what the hand asks the paper to do
+    let ux = 0, uy = 0;
+    if (pro) {                                       // fighter kite: tight = straight, slack = spin
+      if (Math.abs(ix) > .3) this.spin = ix < 0 ? -1 : 1; const loose = cl(1 - this.T / .40, 0, 1), want = this.spin * (loose * 8 + (act >= 0 ? .22 : 0)) + ix * 1.5 * (1 - loose);
+      this.om += (want - this.om) * Math.min(1, dt * (act < 0 ? 11 : 6)); this.nose += this.om * dt; const t = Math.sin(.58) * (1 - .45 * loose); ux = Math.sin(this.nose) * t; uy = Math.cos(this.nose) * t; this.tx = ux; this.ty = uy;
+    } else {
+      const m = Math.hypot(ix, iy), top = (9.5 + (act < 0 ? 4 : act > .2 ? -1.5 : 0)) * sens; let gx, gy; if (m > .12) { gx = ix * top; gy = iy * top; if (Math.abs(iy) > .25) this.eh = this.el; else gy += cl((this.eh - this.el) * this.d * .8, -4, 5); } else { this.eh = this.el; gx = cl((Wind.veer - this.az) * this.d * .35, -4, 4); gy = cl((.60 - this.el) * this.d * .55, -4.5, 4.5); }
+      if (this.el < .17 && gy < 2) gy = 2 + (0.17 - this.el) * 40; if (this.el > .9 && gy > 0) gy *= cl((.98 - this.el) / .08, 0, 1);
+      const gain = 3.6 * auth; let fx = MASS * (gx - vx) * gain, fy = MASS * (gy - vy) * gain + WT * Math.cos(this.el); const F = Math.hypot(fx, fy), q = PLATE * sp; const wx = Va.dot(eR), wy = Va.dot(eU);
+      const cap = Math.sin(TILT); let s = 0; if (F > 1e-4) { const dx = fx / F, dy = fy / F, along = wx * dx + wy * dy; s = F / Math.max(.5, q * Math.max(.6, ve)); for (let i = 0; i < 3; i++) { s = cl(s, 0, Math.sin(TILT)); s = F / Math.max(.4, q * Math.max(.5, ve * Math.sqrt(1 - s * s) + along * s)); } fx = dx * s; fy = dy * s; if (s > cap) { fy = cl(fy, -cap, cap * (Math.abs(ix) > .3 && iy > .3 ? .75 : 1)); const m2 = Math.sqrt(Math.max(.0, cap * cap - fy * fy)); fx = cl(fx, -m2, m2); } }
+      const w = 13 * auth; this.tvx += ((fx - this.tx) * w * w - 1.7 * w * this.tvx) * dt; this.tvy += ((fy - this.ty) * w * w - 1.7 * w * this.tvy) * dt; this.tx += this.tvx * dt; this.ty += this.tvy * dt; const tm = Math.hypot(this.tx, this.ty); if (tm > .62) { this.tx *= .62 / tm; this.ty *= .62 / tm; }
+      ux = this.tx; uy = this.ty; const nd = Math.atan2(this.tx, this.ty + .16); let e = nd - this.nose; e = Math.atan2(Math.sin(e), Math.cos(e)); this.om += (e * 120 * auth * auth - 17 * auth * this.om) * dt; this.nose += this.om * dt;
+    }
+    // ---- forces
+    const c = Math.sqrt(Math.max(0, 1 - ux * ux - uy * uy)); Nv.copy(eE).multiplyScalar(c).addScaledVector(eR, ux).addScaledVector(eU, uy); this.n.copy(Nv); const vn = Va.dot(Nv);
+    Fo.copy(Nv).multiplyScalar(PLATE * (vn > 0 ? 1 : .15) * vn * sp).addScaledVector(Va, .034 * sp); Fo.y -= WT; if (this.drag < 1) Fo.addScaledVector(eR, -MASS * 2.6 * vx).addScaledVector(eU, -MASS * 2.6 * vy);     // crossed threads rub
+    const Fr = Fo.dot(eE), taut = this.d >= this.L - .012; this.vel.addScaledVector(Fo, dt / MASS); let vr = this.vel.dot(eE), ten = 0;
+    // ---- the thread only ever pulls
+    if (act > .02) { const fr = .5 + .045 * Math.abs(this.v) * this.v + (1 - act) * (6 + 2.2 * Math.max(0, this.v)); if (taut) { const a = (Fr - fr) / (MASS + REEL); this.v = cl(this.v + a * dt, 0, 13); ten = Math.max(0, Fr - MASS * a); } else this.v = Math.max(0, this.v - (fr / REEL) * dt * .25); }
+    else { const want = act * 6.6 / (1 + Math.pow(this.N / 110, 2)) * (taut ? 1 : 1.45); this.v += (want - this.v) * Math.min(1, dt * (act < 0 ? 9 : 15)); }
+    this.L = cl(this.L + this.v * dt, 8, LMAX); if (this.L >= LMAX && this.v > 0 || this.L <= 8) this.v = 0;
+    this.pos.addScaledVector(this.vel, dt); eE.copy(this.pos).sub(this.a); let d = eE.length(); eE.multiplyScalar(1 / Math.max(d, 1e-3)); if (d > this.L) { vr = this.vel.dot(eE); if (vr > this.v) { const j = vr - this.v; if (!(act > .02 && taut)) ten = MASS * j / dt; this.vel.addScaledVector(eE, -j); } d = this.L; this.pos.copy(this.a).addScaledVector(eE, d); }
+    this.d = d; this.slack = this.L - d; this.az = Math.atan2(eE.x, -eE.z); this.el = Math.asin(cl(eE.y, -1, 1));
+    if (this.el < .045) { this.el = .045; this.d = d; this.axes(); this.pos.copy(eE).multiplyScalar(d).add(this.a); if (this.vel.y < 0) this.vel.y = 0; this.vel.multiplyScalar(.96); this.down += dt; } else this.down = Math.max(0, this.down - dt);
+    ten = Math.min(ten, 160); this.N += (ten - this.N) * Math.min(1, dt * 14); const ref = Math.pow(Wind.base / 8, 1.5); this.T += (cl(.197 * Math.pow(Math.max(0, this.N) / ref, .37), 0, 1.3) - this.T) * Math.min(1, dt * 16); this.over = this.T > 1.02 ? this.over + dt : Math.max(0, this.over - dt * 2);
+  }
+}
+
+/* ---------- THE CLASH RULE: no dice anywhere ----------
+   Wear per second on a thread =
+     attacker's coating x sawing speed x (victim's tension) x (attacker's tension) x how concentrated the wear is.
+   A still, tight thread is sawn at one spot. A moving thread spreads the wear over fresh line. */
+export const K = 40;
+export function wear(vic, att, upper) {
+  const saw = .12 + Math.abs(vic.v - att.v) / 8, still = 1 / (1 + .12 * Math.abs(vic.v));
+  return K * att.coat * saw * (.34 + vic.T) * (.05 + 1.25 * att.T) * still * (upper ? 1.14 : 1);
+}
+/** closest points of hand->kite segments */
+export function closest(A, B, out) {
+  const p1 = A.a, q1 = A.pos, p2 = B.a, q2 = B.pos, d1 = q1.clone().sub(p1), d2 = q2.clone().sub(p2), r = p1.clone().sub(p2), a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r), c = d1.dot(r), b = d1.dot(d2), den = a * e - b * b;
+  let s = den > 1e-6 ? cl((b * f - c * e) / den, 0, 1) : 0, t = (b * s + f) / e; if (t < 0) { t = 0; s = cl(-c / a, 0, 1); } else if (t > 1) { t = 1; s = cl((b - c) / a, 0, 1); }
+  out.s = s; out.t = t; out.p = p1.clone().addScaledVector(d1, s); out.q = p2.clone().addScaledVector(d2, t); out.d = out.p.distanceTo(out.q); return out;
+}
+/** put the kite mesh in the sky: face square to the real air load, nose where it is really pointing */
+const X = V(0, 0, 0), Y = V(0, 0, 0), Z = V(0, 0, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion();
+export function pose(mesh, f, dt, wob) {
+  const n = f.nose + wob, c = Math.cos(f.el), s = Math.sin(f.el), C = Math.cos(f.az), S = Math.sin(f.az), sn = Math.sin(n), cn = Math.cos(n); Z.copy(f.n).multiplyScalar(-1); Z.y -= .10; Z.normalize();
+  Y.set(C * sn - S * s * cn, c * cn, S * sn + C * s * cn); Y.addScaledVector(Z, -Y.dot(Z)).normalize(); X.copy(Y).cross(Z); M.makeBasis(X, Y, Z); Q.setFromRotationMatrix(M);
+  mesh.quaternion.slerp(Q, Math.min(1, dt * 22)); mesh.position.copy(f.pos).addScaledVector(f.vel, f.lead || 0); mesh.scale.setScalar(3.1 * (1 + f.d / 130)); mesh.flap.value += dt * (.55 + (f.U || 8) * .055 + f.T * .5); mesh.str.value = 1.7 - f.T * .75 + (f.slack > .3 ? .7 : 0);
+}
+
+/* ---------- reading the fight ---------- */
+const WISH = { '-1': { v: -4.8, T: .93 }, 0: { v: 0, T: .64 }, 1: { v: 7.6, T: .29 } };
+/** Best move against what the other side is doing right now. Rivals use it, and so does the on-screen hint.
+ *  self.minL = distance to the crossing: pull in past it and the lines come apart. up: +1 when self's line is on top. */
+export function best(self, other, up) {
+  let b = 0, bs = -1e9; const s = { coat: self.coat };
+  for (const a of [-1, 0, 1]) { if (a < 0 && self.L < Math.max(LMIN, self.minL || 0) + 5 || a > 0 && self.L > LMAX - 6) continue; s.v = WISH[a].v; s.T = WISH[a].T; const sc = wear(other, s, up > 0) / other.max - 1.05 * wear(s, other, up < 0) / self.max + (a === sg(self.act) ? .004 : 0); if (sc > bs) { bs = sc; b = a; } }
+  return b;
+}
+export const sg = a => a < -.2 ? -1 : a > .2 ? 1 : 0;
+/** A rival's choice during a clash. Skill = how often it reads the fight correctly and how fast. rnd is only used for choices, never for the cut. */
+export function think(b, other, up, dt, skill, rnd = Math.random) {
+  b.thinkT -= dt; if (b.thinkT < 0) { b.thinkT = .95 - skill * .55 + rnd() * .4; b.want = rnd() < .22 + skill * .7 ? best(b, other, up) : [0, 0, -1][rnd() * 3 | 0]; }
+  return b.want < 0 && b.L < (b.minL || 0) + 4 ? 0 : b.want;
+}
+/** steer a flyer's kite towards a point in the sky */
+export function steerTo(f, x, y, z, out) { const dx = x - f.a.x, dy = y - f.a.y, dz = z - f.a.z, L = Math.max(1, Math.hypot(dx, dy, dz)), el = Math.asin(cl(dy / L, -1, 1)), az = Math.atan2(dx, -dz), da = (cl(az, -.98, .98) - f.az) * Math.cos(f.el), de = cl(el, .14, .9) - f.el, m = Math.hypot(da, de), k = cl(m * f.d / 5, .13, 1); out.x = m > .002 ? da / m * k : 0; out.y = m > .002 ? de / m * k : 0; out.L = L; out.e = m * f.d; return out; }
+/** aim so that my thread passes through a point s of the way up the other thread */
+export function aimAt(f, o, s, c, out) { let x = o.a.x + (o.pos.x - o.a.x) * s, y = o.a.y + (o.pos.y - o.a.y) * s, z = o.a.z + (o.pos.z - o.a.z) * s; if (c) { x += (c.x - x) * .35; y += (c.y - y) * .35; z += (c.z - z) * .35; } const dx = x - f.a.x, dy = y - f.a.y, dz = z - f.a.z, L = Math.hypot(dx, dy, dz) || 1, k = (L + 13) / L; return steerTo(f, f.a.x + dx * k, f.a.y + dy * k, f.a.z + dz * k, out); }
+
+const tm = {}, kn = a => ['pull', 'hold', 'rel'][sg(a) + 1];
+export function touching(me, b, reach) { closest(me, b, tm); return tm.d < reach && tm.s > .16 && tm.s < .985 && tm.t > .16 && tm.t < .985; }
+export function newClash(me, b) { closest(me, b, tm); b.thinkT = .5; b.want = 0; return { b, t: 0, apart: 0, c: tm.p.clone().add(tm.q).multiplyScalar(.5), up: 0, log: { hold: 0, pull: 0, rel: 0 }, bLog: { hold: 0, pull: 0, rel: 0 }, hp0: me.hp / me.max, rate: 0, dm: 0, db: 0, s: tm.s, q: tm.t }; }
+/** one slice of a clash. Returns 'win' | 'lose' | 'apart' | null. Pure arithmetic: same flight, same cut. */
+export function clashStep(k, me, dt) {
+  const b = k.b; closest(me, b, tm); k.t += dt; k.up = Math.sign(tm.p.y - tm.q.y); k.c.lerp(tm.p.add(tm.q).multiplyScalar(.5), Math.min(1, dt * 8)); k.s = tm.s; k.q = tm.t; me.minL = tm.s * me.d; b.minL = tm.t * b.d; me.drag = b.drag = .42; k.apart = tm.d > 8.5 || tm.s > .995 || tm.t > .995 ? k.apart + dt : 0;
+  k.dm = wear(me, b, k.up < 0); k.db = wear(b, me, k.up > 0); k.rate = Math.abs(me.v - b.v); me.hp -= k.dm * dt; k.log[kn(me.act)] += k.dm * dt; if (!b.remote) { b.hp -= k.db * dt; k.bLog[kn(b.act)] += k.db * dt; }
+  return !b.remote && b.hp <= 0 ? 'win' : me.hp <= 0 ? 'lose' : k.apart > .5 ? 'apart' : null;
+}
