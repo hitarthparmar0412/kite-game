@@ -1,6 +1,7 @@
 // Kites, thread, flight model and the clash rules.
 import * as THREE from 'three';
 import { patch, shared, merge, T } from './world.js';
+import { sponsor } from './config.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), cl = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 
 /* ---------- looks ---------- */
@@ -18,11 +19,13 @@ export function drawDesign(cv, d, S = 512) {
   if (d.k === 'half') { g.fillStyle = b; g.fillRect(256, 0, 256, 512); g.fillStyle = c; g.beginPath(); g.moveTo(256, 150); g.lineTo(330, 244); g.lineTo(256, 338); g.lineTo(182, 244); g.fill(); }
   if (d.k === 'check') { g.fillStyle = b; g.save(); g.translate(256, 256); g.rotate(Math.PI / 4); for (let i = -4; i < 4; i++) for (let j = -4; j < 4; j++) if ((i + j) & 1) g.fillRect(i * 92, j * 92, 92, 92); g.restore(); g.fillStyle = c; g.beginPath(); g.arc(256, 256, 40, 0, 7); g.fill(); }
   if (d.k === 'band') { g.fillStyle = b; g.fillRect(0, 300, 512, 212); g.fillStyle = c; g.fillRect(0, 280, 512, 26); g.beginPath(); g.arc(256, 180, 44, 0, 7); g.fill(); }
+  if (d.k === 'text') { g.fillStyle = b; g.fillRect(0, 176, 512, 128); g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; let z = 92; do { g.font = `800 ${z}px "Baloo Bhai 2",system-ui,sans-serif`; } while (g.measureText(d.t).width > 400 && (z -= 4) > 20); g.fillText(d.t, 256, 244); }
   // tissue grain, glued hem, creases
   for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${i % 2 ? '255,255,255' : '60,30,20'},${.015 + Math.random() * .035})`; g.fillRect(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 46, 1); }
   g.strokeStyle = 'rgba(40,20,10,.10)'; g.lineWidth = 1.5; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(Math.random() * 512, Math.random() * 512); g.lineTo(Math.random() * 512, Math.random() * 512); g.stroke(); }
   g.strokeStyle = 'rgba(60,30,10,.28)'; g.lineWidth = 9; g.beginPath(); g.moveTo(256, 0); g.lineTo(512, 256); g.lineTo(256, 512); g.lineTo(0, 256); g.closePath(); g.stroke(); return cv;
 }
+if (sponsor && sponsor.name) DESIGNS.push({ n: String(sponsor.name).slice(0, 18), c: [/^#[0-9a-f]{6}$/i.test(sponsor.color) ? sponsor.color : '#d8345f', '#fff6e6', '#2c1030'], k: 'text', t: String(sponsor.logoText || sponsor.name).slice(0, 14) });
 let G0, S0; const texs = [];
 function kiteGeo() {
   if (G0) return G0; const n = 16, p = [], u = [], ix = []; const at = (a, b) => { const x = (a - b) / 2, y = (a + b) / 2; p.push(x * .56, y * .5, -.62 * x * x * .56 - .04 * y * y); u.push(x * .5 + .5, y * .5 + .5); };
@@ -81,14 +84,14 @@ export const THREADS = [{ n: 'Balanced', coat: 1, hp: 100, d: 'Good at everythin
 export const LMIN = 18, LMAX = 128, H = 1 / 120; const MASS = .35, REEL = .14, WT = 1.2, PLATE = .30, TILT = .61;
 const eR = V(0, 0, 0), eU = V(0, 0, 0), eE = V(0, 0, 0), Wv = V(0, 0, 0), Va = V(0, 0, 0), Nv = V(0, 0, 0), Fo = V(0, 0, 0);
 export class Flyer {
-  constructor(anchor, coat = 1, hp = 100) { this.a = anchor; this.coat = coat; this.max = hp; this.pos = V(0, 0, 0); this.vel = V(0, 0, 0); this.n = V(0, 0, -1); this.reset(); }
-  reset(L = 15, el = .42, az = 0) { Object.assign(this, { az, el, L, d: L, nose: 0, om: 0, tx: 0, ty: .15, tvx: 0, tvy: 0, T: .5, N: 12, v: 0, act: 0, hp: this.max, over: 0, drag: 1, launch: 5, slack: 0, U: 8, g: .5, end: 0, rem: 0, spin: 1, eh: el, down: 0, minL: 0 }); this.vel.set(0, 0, 0); this.place(); }
+  constructor(anchor, coat = 1, hp = 100) { this.a = anchor; this.coat = coat; this.max = hp; this.pos = V(0, 0, 0); this.vel = V(0, 0, 0); this.prev = V(0, 0, 0); this.alpha = 1; this.n = V(0, 0, -1); this.reset(); }
+  reset(L = 15, el = .42, az = 0) { Object.assign(this, { az, el, L, d: L, nose: 0, om: 0, tx: 0, ty: .15, tvx: 0, tvy: 0, T: .5, N: 12, v: 0, act: 0, jk: 0, hp: this.max, over: 0, drag: 1, launch: 5, slack: 0, U: 8, g: .5, end: 0, rem: 0, spin: 1, eh: el, down: 0, minL: 0 }); this.vel.set(0, 0, 0); this.place(); this.prev.copy(this.pos); }
   axes() { const c = Math.cos(this.el), s = Math.sin(this.el), C = Math.cos(this.az), S = Math.sin(this.az); eE.set(S * c, s, -C * c); eR.set(C, 0, S); eU.set(-S * s, c, C * s); }
   place() { this.axes(); this.n.copy(eE); this.d = Math.min(this.d, this.L); this.pos.copy(eE).multiplyScalar(this.d).add(this.a); }
   /** inp {x,y} steering -1..1, act -1 (pull) .. +1 (let out). Runs in fixed 1/120 s slices so every frame rate flies the same. */
   step(dt, inp, act, pro, sens = 1) { this.rem += dt; let n = 0; while (this.rem >= H - 1e-7 && n++ < 24) { this.rem -= H; this.sub(inp, act, pro, sens); } if (this.rem > H) this.rem = 0; }
   sub(inp, act, pro, sens) {
-    const dt = H; let ix = inp.x, iy = inp.y; if (this.launch > 0) { this.launch = this.L > 36 || this.launch < dt ? 0 : this.launch - dt; act = 1; ix = iy = 0; pro = false; }
+    const dt = H; let ix = inp.x, iy = inp.y; if (this.launch > 0) { this.launch = this.L > 45 || this.launch < dt ? 0 : this.launch - dt; act = 1; ix = iy = 0; pro = false; }
     const lo = this.L <= LMIN && act < 0, hi = this.L >= LMAX && act > 0; if (lo || hi) act = 0; this.end = lo ? -1 : hi ? 1 : 0; this.act = act;
     this.axes(); this.U = Wind.at(this.pos, Wv); this.g = Wind.gust(this.pos.x, this.pos.z); Va.copy(Wv).sub(this.vel); const sp = Va.length(), ve = Va.dot(eE), vx = this.vel.dot(eR), vy = this.vel.dot(eU), auth = cl(sp / 8, .3, 1.35);
     // ---- what the hand asks the paper to do
@@ -107,39 +110,43 @@ export class Flyer {
     // ---- forces
     const c = Math.sqrt(Math.max(0, 1 - ux * ux - uy * uy)); Nv.copy(eE).multiplyScalar(c).addScaledVector(eR, ux).addScaledVector(eU, uy); this.n.copy(Nv); const vn = Va.dot(Nv);
     Fo.copy(Nv).multiplyScalar(PLATE * (vn > 0 ? 1 : .15) * vn * sp).addScaledVector(Va, .034 * sp); Fo.y -= WT; if (this.drag < 1) Fo.addScaledVector(eR, -MASS * 2.6 * vx).addScaledVector(eU, -MASS * 2.6 * vy);     // crossed threads rub
-    const Fr = Fo.dot(eE), taut = this.d >= this.L - .012; this.vel.addScaledVector(Fo, dt / MASS); let vr = this.vel.dot(eE), ten = 0;
+    const Fr = Fo.dot(eE), taut = this.d >= this.L - .012; this.vel.addScaledVector(Fo, dt / MASS); let vr = this.vel.dot(eE), ten = 0; const v0 = this.v;
     // ---- the thread only ever pulls
     if (act > .02) { const fr = .5 + .045 * Math.abs(this.v) * this.v + (1 - act) * (6 + 2.2 * Math.max(0, this.v)); if (taut) { const a = (Fr - fr) / (MASS + REEL); this.v = cl(this.v + a * dt, 0, 13); ten = Math.max(0, Fr - MASS * a); } else this.v = Math.max(0, this.v - (fr / REEL) * dt * .25); }
     else { const want = act * 6.6 / (1 + Math.pow(this.N / 110, 2)) * (taut ? 1 : 1.45); this.v += (want - this.v) * Math.min(1, dt * (act < 0 ? 9 : 15)); }
-    this.L = cl(this.L + this.v * dt, 8, LMAX); if (this.L >= LMAX && this.v > 0 || this.L <= 8) this.v = 0;
+    this.jk += (Math.abs(this.v - v0) / dt - this.jk) * dt * 2.2; this.L = cl(this.L + this.v * dt, 8, LMAX); if (this.L >= LMAX && this.v > 0 || this.L <= 8) this.v = 0;
     this.pos.addScaledVector(this.vel, dt); eE.copy(this.pos).sub(this.a); let d = eE.length(); eE.multiplyScalar(1 / Math.max(d, 1e-3)); if (d > this.L) { vr = this.vel.dot(eE); if (vr > this.v) { const j = vr - this.v; if (!(act > .02 && taut)) ten = MASS * j / dt; this.vel.addScaledVector(eE, -j); } d = this.L; this.pos.copy(this.a).addScaledVector(eE, d); }
     this.d = d; this.slack = this.L - d; this.az = Math.atan2(eE.x, -eE.z); this.el = Math.asin(cl(eE.y, -1, 1));
     if (this.el < .045) { this.el = .045; this.d = d; this.axes(); this.pos.copy(eE).multiplyScalar(d).add(this.a); if (this.vel.y < 0) this.vel.y = 0; this.vel.multiplyScalar(.96); this.down += dt; } else this.down = Math.max(0, this.down - dt);
-    ten = Math.min(ten, 160); this.N += (ten - this.N) * Math.min(1, dt * 14); const ref = Math.pow(Wind.base / 8, 1.5); this.T += (cl(.197 * Math.pow(Math.max(0, this.N) / ref, .37), 0, 1.3) - this.T) * Math.min(1, dt * 16); this.over = this.T > 1.02 ? this.over + dt : Math.max(0, this.over - dt * 2);
+    ten = Math.min(ten, 160); this.N += (ten - this.N) * Math.min(1, dt * 14); const ref = Math.pow(Wind.base / 8, 1.5); this.T += (cl(.197 * Math.pow(Math.max(0, this.N) / ref, .37), 0, 1.3) - this.T) * Math.min(1, dt * 16); this.over = this.T > .98 ? this.over + dt : Math.max(0, this.over - dt * 2);
   }
 }
 
 /* ---------- THE CLASH RULE: no dice anywhere ----------
-   Wear per second on a thread =
-     attacker's coating x sawing speed x (victim's tension) x (attacker's tension) x how concentrated the wear is.
-   A still, tight thread is sawn at one spot. A moving thread spreads the wear over fresh line. */
-export const K = 40;
+   Wear per second on a thread = coating x sawing speed x both tensions x how concentrated the wear is x the read:
+   pull beats hold (one spot is sawn), letting out beats pull (tight thread burns), holding beats letting out (loose line is sliced).
+   Jerky reversals add shock wear, so random mashing loses. */
+export const K = 33;
 export function wear(vic, att, upper) {
-  const saw = .12 + Math.abs(vic.v - att.v) / 8, still = 1 / (1 + .12 * Math.abs(vic.v));
-  return K * att.coat * saw * (.34 + vic.T) * (.05 + 1.25 * att.T) * still * (upper ? 1.14 : 1);
+  const pv = cl(-vic.v / 4, 0, 1), rv = cl(vic.v / 6, 0, 1), ra = cl(att.v / 6, 0, 1), sa = cl(1 - Math.abs(att.v) / 2.5, 0, 1);
+  const saw = .12 + Math.abs(vic.v - att.v) / 8, still = 1 / (1 + .12 * Math.abs(vic.v)), jerk = 1 + Math.min(1, .05 * Math.max(0, (vic.jk || 0) - 8));
+  const read = 1 + C1 * pv * ra + C2 * rv * sa;          // a tight line dragged over a running one burns; a loose running line is sliced by a steady one
+  return K * att.coat * saw * (.34 + vic.T) * (.05 + 1.25 * att.T) * still * jerk * read * (upper ? 1.14 : 1);
 }
+const C1 = 1.4, C2 = 1.35;
 /** closest points of hand->kite segments */
-export function closest(A, B, out) {
-  const p1 = A.a, q1 = A.pos, p2 = B.a, q2 = B.pos, d1 = q1.clone().sub(p1), d2 = q2.clone().sub(p2), r = p1.clone().sub(p2), a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r), c = d1.dot(r), b = d1.dot(d2), den = a * e - b * b;
+export function closest(A, B, o) {
+  const p = A.a, q = A.pos, r = B.a, u = B.pos, ax = q.x - p.x, ay = q.y - p.y, az = q.z - p.z, bx = u.x - r.x, by = u.y - r.y, bz = u.z - r.z, rx = p.x - r.x, ry = p.y - r.y, rz = p.z - r.z;
+  const a = ax * ax + ay * ay + az * az, e = bx * bx + by * by + bz * bz, f = bx * rx + by * ry + bz * rz, c = ax * rx + ay * ry + az * rz, b = ax * bx + ay * by + az * bz, den = a * e - b * b;
   let s = den > 1e-6 ? cl((b * f - c * e) / den, 0, 1) : 0, t = (b * s + f) / e; if (t < 0) { t = 0; s = cl(-c / a, 0, 1); } else if (t > 1) { t = 1; s = cl((b - c) / a, 0, 1); }
-  out.s = s; out.t = t; out.p = p1.clone().addScaledVector(d1, s); out.q = p2.clone().addScaledVector(d2, t); out.d = out.p.distanceTo(out.q); return out;
+  o.s = s; o.t = t; if (!o.p) { o.p = V(0, 0, 0); o.q = V(0, 0, 0); } o.p.set(p.x + ax * s, p.y + ay * s, p.z + az * s); o.q.set(r.x + bx * t, r.y + by * t, r.z + bz * t); o.d = o.p.distanceTo(o.q); return o;
 }
 /** put the kite mesh in the sky: face square to the real air load, nose where it is really pointing */
 const X = V(0, 0, 0), Y = V(0, 0, 0), Z = V(0, 0, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion();
 export function pose(mesh, f, dt, wob) {
   const n = f.nose + wob, c = Math.cos(f.el), s = Math.sin(f.el), C = Math.cos(f.az), S = Math.sin(f.az), sn = Math.sin(n), cn = Math.cos(n); Z.copy(f.n).multiplyScalar(-1); Z.y -= .10; Z.normalize();
   Y.set(C * sn - S * s * cn, c * cn, S * sn + C * s * cn); Y.addScaledVector(Z, -Y.dot(Z)).normalize(); X.copy(Y).cross(Z); M.makeBasis(X, Y, Z); Q.setFromRotationMatrix(M);
-  mesh.quaternion.slerp(Q, Math.min(1, dt * 22)); mesh.position.copy(f.pos).addScaledVector(f.vel, f.lead || 0); mesh.scale.setScalar(3.1 * (1 + f.d / 130)); mesh.flap.value += dt * (.55 + (f.U || 8) * .055 + f.T * .5); mesh.str.value = 1.7 - f.T * .75 + (f.slack > .3 ? .7 : 0);
+  mesh.quaternion.slerp(Q, Math.min(1, dt * 22)); mesh.position.lerpVectors(f.prev, f.pos, f.alpha); mesh.scale.setScalar(3.1 * (1 + f.d / 130)); mesh.flap.value += dt * (.55 + (f.U || 8) * .055 + f.T * .5); mesh.str.value = 1.7 - f.T * .75 + (f.slack > .3 ? .7 : 0);
 }
 
 /* ---------- reading the fight ---------- */
@@ -154,7 +161,7 @@ export function best(self, other, up) {
 export const sg = a => a < -.2 ? -1 : a > .2 ? 1 : 0;
 /** A rival's choice during a clash. Skill = how often it reads the fight correctly and how fast. rnd is only used for choices, never for the cut. */
 export function think(b, other, up, dt, skill, rnd = Math.random) {
-  b.thinkT -= dt; if (b.thinkT < 0) { b.thinkT = .95 - skill * .55 + rnd() * .4; b.want = rnd() < .22 + skill * .7 ? best(b, other, up) : [0, 0, -1][rnd() * 3 | 0]; }
+  b.thinkT -= dt; if (b.thinkT < 0) { b.thinkT = .95 - skill * .55 + rnd() * .4; b.want = rnd() < .22 + skill * .7 ? best(b, other, up) : [0, -1, -1, 1, -1][rnd() * 5 | 0]; }
   return b.want < 0 && b.L < (b.minL || 0) + 4 ? 0 : b.want;
 }
 /** steer a flyer's kite towards a point in the sky */
@@ -162,12 +169,12 @@ export function steerTo(f, x, y, z, out) { const dx = x - f.a.x, dy = y - f.a.y,
 /** aim so that my thread passes through a point s of the way up the other thread */
 export function aimAt(f, o, s, c, out) { let x = o.a.x + (o.pos.x - o.a.x) * s, y = o.a.y + (o.pos.y - o.a.y) * s, z = o.a.z + (o.pos.z - o.a.z) * s; if (c) { x += (c.x - x) * .35; y += (c.y - y) * .35; z += (c.z - z) * .35; } const dx = x - f.a.x, dy = y - f.a.y, dz = z - f.a.z, L = Math.hypot(dx, dy, dz) || 1, k = (L + 13) / L; return steerTo(f, f.a.x + dx * k, f.a.y + dy * k, f.a.z + dz * k, out); }
 
-const tm = {}, kn = a => ['pull', 'hold', 'rel'][sg(a) + 1];
+const tm = {};
 export function touching(me, b, reach) { closest(me, b, tm); return tm.d < reach && tm.s > .16 && tm.s < .985 && tm.t > .16 && tm.t < .985; }
-export function newClash(me, b) { closest(me, b, tm); b.thinkT = .5; b.want = 0; return { b, t: 0, apart: 0, c: tm.p.clone().add(tm.q).multiplyScalar(.5), up: 0, log: { hold: 0, pull: 0, rel: 0 }, bLog: { hold: 0, pull: 0, rel: 0 }, hp0: me.hp / me.max, rate: 0, dm: 0, db: 0, s: tm.s, q: tm.t }; }
+export function newClash(me, b) { closest(me, b, tm); tm.p.add(tm.q).multiplyScalar(.5); b.thinkT = .5; b.want = 0; return { b, t: 0, apart: 0, c: tm.p.clone(), pc: tm.p.clone(), up: 0, log: new Float64Array(9), bLog: new Float64Array(9), hp0: me.hp / me.max, rate: 0, dm: 0, db: 0, s: tm.s, q: tm.t }; }
 /** one slice of a clash. Returns 'win' | 'lose' | 'apart' | null. Pure arithmetic: same flight, same cut. */
 export function clashStep(k, me, dt) {
-  const b = k.b; closest(me, b, tm); k.t += dt; k.up = Math.sign(tm.p.y - tm.q.y); k.c.lerp(tm.p.add(tm.q).multiplyScalar(.5), Math.min(1, dt * 8)); k.s = tm.s; k.q = tm.t; me.minL = tm.s * me.d; b.minL = tm.t * b.d; me.drag = b.drag = .42; k.apart = tm.d > 8.5 || tm.s > .995 || tm.t > .995 ? k.apart + dt : 0;
-  k.dm = wear(me, b, k.up < 0); k.db = wear(b, me, k.up > 0); k.rate = Math.abs(me.v - b.v); me.hp -= k.dm * dt; k.log[kn(me.act)] += k.dm * dt; if (!b.remote) { b.hp -= k.db * dt; k.bLog[kn(b.act)] += k.db * dt; }
+  const b = k.b; closest(me, b, tm); k.t += dt; k.up = Math.sign(tm.p.y - tm.q.y); k.pc.copy(k.c); k.c.lerp(tm.p.add(tm.q).multiplyScalar(.5), Math.min(1, dt * 8)); k.s = tm.s; k.q = tm.t; me.minL = tm.s * me.d; b.minL = tm.t * b.d; me.drag = b.drag = .42; k.apart = tm.d > 8.5 || tm.s > .995 || tm.t > .995 ? k.apart + dt : 0;
+  k.dm = wear(me, b, k.up < 0); k.db = wear(b, me, k.up > 0); k.rate = Math.abs(me.v - b.v); me.hp -= k.dm * dt; const i = sg(me.act) + 1, j = sg(b.act) + 1; k.log[i * 3 + j] += k.dm * dt; if (!b.remote) { b.hp -= k.db * dt; k.bLog[j * 3 + i] += k.db * dt; }
   return !b.remote && b.hp <= 0 ? 'win' : me.hp <= 0 ? 'lose' : k.apart > .5 ? 'apart' : null;
 }

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Patang Pench</title>
-<meta name="claude:search" content="Patang Pench is a realistic 3D kite fighting game set on the rooftops of an old Gujarati city during the kite festival. Players steer a paper kite in a simulated gusty wind, cross threads with rival kites and cut them by pulling in or letting out line at the right moment. It has eight stages from sunrise to a lantern-lit night, kite looting, a practice sky and a sky for friends. Also known as patang, manjha, kai po che or kite flying simulator.">
+<meta name="claude:search" content="Patang Pench is a realistic 3D kite fighting game set on the rooftops of an old Gujarati city during the kite festival. Players steer a paper kite in a simulated gusty wind, cross threads with rival kites and cut them by reading the rival and pulling, holding or letting out line at the right moment. It has eight stages from sunrise to a lantern-lit night, kite looting, a practice sky and a sky for friends. Also known as patang, manjha, kai po che or kite flying simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhai+2:wght@600;700;800&family=Mukta+Vaani:wght@400;600;700&display=swap">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 <style>
 :root{color-scheme:light;--mag:#e8265f;--tur:#f6b51e;--paper:#fff6e6;--ink:#2c1030;--soft:#6b4a63;--line:#ecd9bd;--head:"Baloo Bhai 2","Baloo 2",system-ui,sans-serif;--sl:max(16px,env(safe-area-inset-left,0px));--sr:max(16px,env(safe-area-inset-right,0px));--st:max(14px,env(safe-area-inset-top,0px));--sb:max(14px,env(safe-area-inset-bottom,0px));--sh:0 1px 2px rgba(44,16,48,.75),0 0 12px rgba(44,16,48,.55)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -35,6 +35,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--head);line-height:1.05;font-weigh
 .top h1{color:#fff;font-size:clamp(46px,8.4vw,88px);line-height:.86;letter-spacing:-.015em;text-shadow:0 3px 22px rgba(44,16,48,.45)}
 .top h1 span{display:block;color:var(--tur);font-size:.46em;line-height:1.35;letter-spacing:0;margin-top:.14em}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:clamp(8px,2.2vh,22px);max-width:500px}.acts .main{flex:0 0 auto}
+.tl2{display:grid;place-items:center;text-decoration:none;color:var(--ink);pointer-events:auto}
 .stg{color:#fff}.stg .hd{display:flex;align-items:center;gap:8px;padding:0 var(--sr) 8px max(var(--sl),3.2vw)}
 #note{flex:1;font-weight:600;text-shadow:var(--sh)}
 .ar{width:44px;height:44px;border-radius:50%;background:var(--paper);color:var(--ink);display:grid;place-items:center}.ar svg{width:20px;height:20px}
@@ -56,10 +57,11 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--head);line-height:1.05;font-weigh
     <div class="acts">
       <button class="btn main" id="go">Play stage 1</button>
       <button class="btn" id="prac">Practice</button>
-      <button class="btn" id="bFriend">Fly with a friend</button>
+      <button class="btn" id="bFriend" hidden>Fly with a friend</button>
       <button class="btn" id="bGear">Kite and thread</button>
       <button class="btn" id="bHelp">How to win</button>
       <button class="btn" id="bSet">Settings</button>
+      <a class="btn tl2" id="tipL" hidden target="_blank" rel="noopener">Support the game</a>
     </div>
   </div>
   <div class="stg">
@@ -154,34 +156,35 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--head);line-height:1.05;font-weigh
 .ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}.ctl div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line)}.ctl b{text-align:right}
 .sw{display:grid;grid-template-columns:1fr 54px;gap:14px;align-items:center;text-align:left;width:100%;min-height:56px;padding:8px 0;border-bottom:1px solid var(--line)}.sw b{display:block;font:700 18px/1.2 var(--head)}.sw span{font-size:15px;color:var(--soft)}.sw b{color:var(--ink)}.sw i{width:54px;height:30px;border-radius:15px;background:#cdb9b9;position:relative}.sw i::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;left:3px;top:3px;transition:left .15s}.sw[aria-pressed=true] i{background:var(--mag)}.sw[aria-pressed=true] i::after{left:27px}
 .rg{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center;min-height:56px;padding:8px 0}.rg b{display:block;font:700 18px/1.2 var(--head)}.rg span{font-size:15px;color:var(--soft)}.rg b{color:var(--ink)}.rg input{width:100%;height:44px;accent-color:var(--mag);cursor:pointer}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.seg button{min-height:46px;border-radius:12px;background:#fbefd7;font:700 17px/1 var(--head)}.seg [aria-pressed=true]{background:var(--mag);color:#fff}.dim{color:var(--soft);font-size:15px;margin-top:8px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.seg button{min-height:46px;border-radius:12px;background:#fbefd7;font:700 17px/1 var(--head)}.seg [aria-pressed=true]{background:var(--mag);color:#fff}.seg.q4{grid-template-columns:repeat(4,1fr)}.dim{color:var(--soft);font-size:15px;margin-top:8px}
 .fl{display:grid;gap:5px;font-weight:700}.fl input{height:48px;font-size:17px;font-weight:600;border:2px solid #d9b98f;border-radius:12px;padding:0 14px;background:#fff;width:100%;-webkit-user-select:text;user-select:text}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
 #fMsg{font-weight:600}claude-share{--claude-background:#fbe3bd;--claude-color:#2c1030;--claude-height:46px;--claude-radius:12px}
 #load{position:absolute;inset:0;z-index:9;display:grid;align-content:center;justify-items:center;gap:10px;padding:24px;text-align:center;color:#fff;background:linear-gradient(#5d4a86,#d9707a 62%,#f3a25a)}
-#load .t{font:800 clamp(46px,11vw,84px)/.95 var(--head)}#load .t span{display:block;color:#ffe08a;font-size:.45em;line-height:1.4}#lt,.err{font-weight:700;font-size:17px;max-width:40ch}#load .bar{width:min(300px,70vw);height:10px}#lb{background:var(--tur);transform:scaleX(0);transition:transform .25s}
+#fps{position:absolute;left:50%;top:4px;transform:translateX(-50%);z-index:4;font:700 14px/1 ui-monospace,monospace;color:#fff;text-shadow:var(--sh);pointer-events:none}
+#load .t{font:800 clamp(46px,11vw,84px)/.95 var(--head)}#load .t span{display:block;color:#ffe08a;font-size:.45em;line-height:1.4}#lt,.err{font-weight:700;font-size:17px;max-width:40ch}#reload{margin-top:8px}#load .bar{width:min(300px,70vw);height:10px}#lb{background:var(--tur);transform:scaleX(0);transition:transform .25s}
 @media(max-width:560px){#threads{grid-template-columns:1fr}.th{grid-template-columns:1fr 1fr;column-gap:14px}.ctl{grid-template-columns:1fr}.rules li{grid-template-columns:64px 1fr}.rules svg{width:64px;height:44px}.sheet h2{font-size:29px}#rT{font-size:40px}.two{grid-template-columns:1fr}}
 @media(max-height:480px){.sheet{padding-block:14px 16px}.sheet h2{font-size:26px;margin-bottom:6px}#kites{grid-template-columns:repeat(8,1fr);gap:2px}.kd{font-size:13px;padding-inline:0}.kd canvas{width:56px}#result .rowb .btn,#result .btn.main{flex:1 1 0;min-height:48px;padding-inline:8px;font-size:17px}#rT{font-size:32px}#rN{margin:8px 0 0}#rN b{font-size:30px}.rowb{margin-top:10px}#pauseP .sheet{width:min(100%,560px)}#pauseP .col{grid-template-columns:1fr 1fr}}
 @media(max-width:700px) and (max-height:480px){#adv{font-size:18px}.duel span{font-size:13px}.duel{gap:6px}.stg .hd{padding-bottom:0}}
 @media(prefers-reduced-motion:reduce){.toast,.rb.hint{animation:none}.rb,.sw i::after,#lb{transition:none}#burst.go{animation:bf 1.25s}@keyframes bf{0%,80%{opacity:1}100%{opacity:0}}}
 </style>
-<section class="wrap" id="result" hidden role="dialog" aria-labelledby="rT"><div class="sheet sm"><h2 id="rT"></h2><p id="rS"></p><div id="rN"></div><div class="rowb"><button class="btn main" id="rNext">Next stage</button><button class="btn" id="rAgain">Play again</button><button class="btn" id="rHome">Home</button></div></div></section>
+<section class="wrap" id="result" hidden role="dialog" aria-labelledby="rT"><div class="sheet sm"><h2 id="rT"></h2><p id="rS"></p><p id="rW" class="dim"></p><div id="rN"></div><div class="rowb"><button class="btn main" id="rNext">Next stage</button><button class="btn" id="rAgain">Play again</button><button class="btn" id="rHome">Home</button></div></div></section>
 
 <section class="wrap" id="pauseP" hidden role="dialog" aria-label="Paused"><div class="sheet sm"><h2>Paused</h2><div class="col"><button class="btn main" id="resume">Keep flying</button><button class="btn" id="restart">Start this sky again</button><button class="btn" id="pHelp">How to win</button><button class="btn" id="pSet">Settings</button><button class="btn" id="quit">Leave for home</button></div></div></section>
 
 <section class="wrap" id="gear" hidden role="dialog" aria-label="Kite and thread"><div class="sheet"><div class="hd2"><h2>Kite and thread</h2><button class="btn" data-back>Done</button></div><div id="kites"></div><h3>Thread</h3><div id="threads"></div></div></section>
 
-<section class="wrap" id="help" hidden role="dialog" aria-label="How to win"><div class="sheet"><div class="hd2"><h2>Never hold still</h2><button class="btn" data-back>Got it</button></div>
-<p style="margin-bottom:16px">When two threads cross, each one saws at the other. There is no luck in it. What both of you do with the line decides who gets cut.</p>
+<section class="wrap" id="help" hidden role="dialog" aria-label="How to win"><div class="sheet"><div class="hd2"><h2>Read your rival</h2><button class="btn" data-back>Got it</button></div>
+<p style="margin-bottom:16px">When two threads cross, each one saws at the other. There is no luck in it. Watch what your rival's hand is doing and answer it.</p>
 <ul class="rules">
-<li><svg viewBox="0 0 84 56" fill="none" stroke-linecap="round"><path d="M6 46 78 10" stroke="#e8265f" stroke-width="4"/><path d="M6 12 78 44" stroke="#2c1030" stroke-width="4"/><path d="m65 9 13 1-6 11" stroke="#e8265f" stroke-width="3"/><circle cx="42" cy="28" r="6" fill="#f6b51e"/></svg><div><b>A moving line lasts longer</b>Pull in or let out and the wear spreads over fresh thread. Hold still and it all lands on one spot.</div></li>
-<li><svg viewBox="0 0 84 56" fill="none" stroke-linecap="round"><path d="M6 28H78" stroke="#e8265f" stroke-width="4"/><path d="M6 14q36 40 72 0" stroke="#c9a77b" stroke-width="4"/></svg><div><b>Tight thread cuts, and gets cut</b>A tight line bites harder but breaks sooner. A fully slack line is safer, yet it barely cuts back.</div></li>
-<li><svg viewBox="0 0 84 56" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 38h26m-8-8 8 8-8 8" stroke="#e8265f" stroke-width="4"/><path d="M74 18H48m8-8-8 8 8 8" stroke="#f6b51e" stroke-width="4"/></svg><div><b>Do the opposite of your rival</b>The bigger the difference in line speed, the faster you both saw. Strike when they hold still.</div></li>
-<li><svg viewBox="0 0 84 56"><rect x="8" y="22" width="68" height="13" rx="6" fill="#e4cfae"/><rect x="8" y="22" width="44" height="13" rx="6" fill="#e8265f"/></svg><div><b>Worn thread recovers</b>Give it a few seconds between fights. Looting a falling kite repairs it faster.</div></li></ul>
+<li><svg viewBox="0 0 84 56" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M8 28H56" stroke="#2c1030" stroke-width="4"/><path d="M74 50 30 8m0 13V8h13" stroke="#e8265f" stroke-width="4"/></svg><div><b>They hold still: pull</b>Your moving line saws one spot of their thread. This is the fastest cut in the game.</div></li>
+<li><svg viewBox="0 0 84 56" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M74 28H28m12-10L28 28l12 10" stroke="#2c1030" stroke-width="4"/><path d="M8 8l44 42m0-13v13H39" stroke="#f6b51e" stroke-width="4"/></svg><div><b>They pull: let line run</b>Their thread is tight and burns against your running line, while the wear on yours spreads out.</div></li>
+<li><svg viewBox="0 0 84 56" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20q18 22 34 6t34 4" stroke="#2c1030" stroke-width="4"/><path d="M10 50 74 6" stroke="#e8265f" stroke-width="4"/></svg><div><b>They let out: hold steady</b>A loose running line is easy to slice with a tight, steady one.</div></li>
+<li><svg viewBox="0 0 84 56"><rect x="8" y="22" width="68" height="13" rx="6" fill="#e4cfae"/><rect x="8" y="22" width="44" height="13" rx="6" fill="#e8265f"/></svg><div><b>Worn thread recovers</b>Give it a few seconds between fights. Looting a falling kite repairs it at once.</div></li></ul>
 <h3>Flying in real wind</h3>
 <ul class="rules">
 <li><svg viewBox="0 0 84 56" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18h38q9 0 9-7t-7-7M8 30h56q10 0 10 8t-8 8M8 42h26" stroke="#2f7fc1" stroke-width="4"/></svg><div><b>Gusts roll across the city</b>Watch the trees and listen for the rush. A gust pulls hard and lifts the kite. In a lull it goes soft and sinks. Wind is stronger higher up.</div></li>
 <li><svg viewBox="0 0 84 56" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 50 62 14" stroke="#2c1030" stroke-width="3"/><path d="M62 2 74 14 62 26 50 14Z" fill="#e8265f"/><path d="M22 28v-14m-6 6 6-6 6 6" stroke="#f6b51e" stroke-width="4"/></svg><div><b>Pull to climb, let out to drift</b>Pulling gives the paper more wind and it bites. Letting out takes the wind away, so the kite falls back and sinks.</div></li>
-<li><svg viewBox="0 0 84 56"><rect x="8" y="22" width="68" height="13" rx="6" fill="#e4cfae"/><rect x="8" y="22" width="62" height="13" rx="6" fill="#ff2b2b"/></svg><div><b>Red tension snaps thread</b>Pulling into a strong gust can break your own line. Let some out until the bar cools down.</div></li></ul>
+<li><svg viewBox="0 0 84 56"><rect x="8" y="22" width="68" height="13" rx="6" fill="#e4cfae"/><rect x="8" y="22" width="62" height="13" rx="6" fill="#ff2b2b"/></svg><div><b>Jerks and red tension wear thread</b>Swap moves with your rival, not at random: quick reversals shock your line. Pulling into a strong gust can snap it.</div></li></ul>
 <h3>Controls</h3><div class="ctl"><div>Steer <b>Arrows, WASD or ring</b></div><div>Pull in <b>Space or Pull</b></div><div>Let line out <b>Shift or Let out</b></div><div>More or less force <b>Slide on the button</b></div><div>Small tugs <b>Mouse wheel</b></div><div>Gamepad <b>Stick and triggers</b></div><div>Look around <b>Drag the sky</b></div><div>Look ahead again <b>C</b></div><div>Change terrace <b>V or house button</b></div><div>Kai Po Che! <b>1</b></div><div>Lapet! <b>2</b></div><div>Pause <b>P</b></div><div>Mute <b>M</b></div></div></div></section>
 
 <section class="wrap" id="friend" hidden role="dialog" aria-label="Fly with a friend"><div class="sheet"><div class="hd2"><h2>Fly with a friend</h2><button class="btn" data-back>Back</button></div>
@@ -196,15 +199,18 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--head);line-height:1.05;font-weigh
 <button class="sw" id="oMus"><span><b>Dhol music</b>Wind and crowd sounds stay on.</span><i></i></button>
 <button class="sw" id="oVib"><span><b>Vibration</b>Feel tension and sawing, on phones that support it.</span><i></i></button>
 <label class="rg" for="oSens"><span><b>Steering strength</b>Lower is calmer, higher is quicker.</span><input id="oSens" type="range" min="0.6" max="1.6" step="0.1" value="1"></label>
-<h3>Graphics</h3><div class="seg"><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div><p class="dim">Changing graphics reloads the game. Your progress is kept.</p></div></section>
+<button class="sw" id="oFps"><span><b>Show frame rate</b>A small FPS counter in the corner.</span><i></i></button>
+<h3>Graphics</h3><div class="seg q4"><button data-q="auto">Auto</button><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div><p class="dim">Auto picks the best level this device can keep smooth. A change during a flight takes full effect from the next stage.</p></div></section>
 
-<div id="load"><div class="t">Patang Pench<span lang="gu">પતંગ પેચ</span></div><p id="lt" role="status">Unpacking the kites</p><span class="bar"><i id="lb"></i></span></div>
+<div id="load"><div class="t">Patang Pench<span lang="gu">પતંગ પેચ</span></div><p id="lt" role="status">Unpacking the kites</p><span class="bar"><i id="lb"></i></span><button class="btn main" id="reload" hidden>Reload the game</button></div>
+<div id="fps" hidden></div>
 </div>
 <script>
 { const row = document.getElementById('row'), go = d => row.scrollBy({ left: d * row.clientWidth * .7, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   document.getElementById('rowL').onclick = () => go(-1); document.getElementById('rowR').onclick = () => go(1);
   row.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; const c = [...row.children], n = c[c.indexOf(document.activeElement) + d]; if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } e.preventDefault(); });
-  window.loadFail = () => { const t = document.getElementById('lt'); if (t) t.textContent = 'The game could not load. Check your connection and reload the page.'; }; }
+  window.loadFail = () => { const t = document.getElementById('lt'); if (t) t.textContent = 'The game could not load. Check your connection and reload the page.';  const b = document.getElementById('reload'); if (b) { b.hidden = false; b.onclick = () => location.reload(); } };
+  setTimeout(() => { if (!window.PENCH) window.loadFail(); }, 25000); }
 </script>
 <script type="module" src="js/main.js" onerror="loadFail()"></script>
 </body>

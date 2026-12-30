@@ -16,8 +16,8 @@ python3 -m http.server 8080
 | Action | Keyboard | Touch |
 |---|---|---|
 | Steer | Arrow keys or W A S D | Drag the ring |
-| Pull the line in | Space | Pull |
-| Let line out | Shift | Let out |
+| Pull the line in | Space, mouse wheel down, or right trigger | Pull (slide for more force) |
+| Let line out | Shift, mouse wheel up, or left trigger | Let out (slide for more force) |
 | Look around | Drag the view | Drag the view |
 | Shout | 1, 2 | Kai Po Che!, Lapet! |
 | Change terrace | V | Terrace button |
@@ -38,6 +38,8 @@ Wear per second on a thread depends on the attacker's coating, the sawing speed 
 | `js/sky.js` | Atmosphere and volumetric clouds |
 | `js/audio.js` | Sound, all made live in code |
 | `js/stages.js` | Stage list, difficulty and light |
+| `js/config.js` | Sponsor banner and support link (both off) |
+| `vendor/three/` | three.js, bundled so no CDN is needed |
 | `tex/` | Original surface textures |
 
 Built with [three.js](https://threejs.org) (MIT).
