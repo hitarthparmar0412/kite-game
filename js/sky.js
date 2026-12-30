@@ -137,7 +137,10 @@ export class Sky {
     this.pass(this.mA, this.atm); this.pass(this.mA, this.haze);
     const W = this.cl.width, H = this.cl.height, N = this.q.strips; this.cl.scissorTest = true;
     const o = this.r.getRenderTarget(), ac = this.r.autoClear; this.r.autoClear = false;
-    for (let i = 0; i < N; i++) { this.cl.scissor.set(0, Math.floor(i * H / N), W, Math.ceil(H / N) + 1); this.pass(this.mC, this.cl); onProgress && onProgress((i + 1) / N); await wait(); }
+    // Draw in thin strips and wait for the GPU to finish each one. Strip height adapts so no single job is long.
+    const gl = this.r.getContext(), done = async () => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); const t0 = performance.now(); if (!f) { await wait(); return; } for (;;) { await wait(); const k = gl.clientWaitSync(f, 0, 0); if (k !== gl.TIMEOUT_EXPIRED || performance.now() - t0 > 4000) break; } gl.deleteSync(f); };
+    let y = Math.floor(H / 2), h = 8; const y0 = y; this.cl.scissor.set(0, 0, W, y); this.r.setRenderTarget(this.cl); this.r.setClearColor(0x000000, 1); this.r.clear();
+    while (y < H) { const n = Math.min(h, H - y), t = performance.now(); this.cl.scissor.set(0, y, W, n); this.pass(this.mC, this.cl); await done(); const ms = performance.now() - t; y += n; h = Math.max(4, Math.min(64, Math.round(ms > 26 ? h * .6 : ms < 14 ? h * 1.6 : h))); onProgress && onProgress((y - y0) / (H - y0)); }
     this.cl.scissorTest = false; this.r.setRenderTarget(o); this.r.autoClear = ac;
     // sun colour on the ground, same maths as the shader
     const T = (l => { const RE = 6360e3, RA = 6440e3, p = [0, RE + 60, 0], b = p[1] * l.y, L = -b + Math.sqrt(b * b - (p[1] * p[1] - RA * RA)); let dr = 0, dm = 0, d0 = 0, n = 32;
