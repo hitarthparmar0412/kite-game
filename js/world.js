@@ -126,7 +126,7 @@ export class World {
 
   /** kind: 'pol' | 'temple' | 'river' | 'modern' */
   build(kind) {
-    if (this.key === kind) return; this.key = kind; this.dispose(); this.roofs = [];
+    if (this.key === kind) return; this.key = kind; lite = this.q.city <= 300; this.dispose(); this.roofs = [];
     const r = rng({ pol: 11, temple: 23, river: 37, modern: 53 }[kind]), G = {}, chunk = (m, x, z) => { const k = m + '|' + sector(x, z); return G[k] || (G[k] = Object.assign(new Geo(), { m })); }; this.bag = {};
     const pal = kind === 'modern' ? ['#e9e2d2', '#d8cfc0', '#efe9df', '#cdb79b', '#b9c4c9', '#e6d3bd', '#d4a98a'] : ['#efe5cf', '#8fc0bd', '#e2a9a0', '#dcb365', '#93b7d6', '#aac79a', '#f2eee4', '#c9775a', '#e8cf8f', '#7fa7c4', '#d9c3b0', '#e7dcc6'];
     const wins = [], I = { tank: [], tankW: [], dish: [], solar: [], cloth: [], pot: [], spk: [], ac: [] }, ppl = this.people.map(() => []), trees = [], wires = [], lights = [];

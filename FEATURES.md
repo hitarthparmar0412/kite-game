@@ -28,14 +28,18 @@ Last updated: 30 December 2026
 | Safer graphics start-up with clear help on screen | Desktop loading failure reported on 30 December |
 | Sponsor banner and support link in `js/config.js` (off until you fill them in) | Earning |
 | Runs from any static host, with no outside CDN for the 3D engine | Hosting |
+| Classic hand control: drag down to pull, drag up to let out, tap to flick, all by mouse or touch | Controls that felt different from the popular kite games |
+| Your own hands on the thread, zoom slider, clean screen with no buttons in the way | Buttons covering the sky |
+| Trees, cloths, flag and smoke move with the wind, new light for all 8 stages | Still, flat scenery |
+| No blank flash when the game changes resolution | Flicker |
 
 ## In progress
 
 | Feature | Detail |
 |---|---|
-| Desktop loading fix on the owner's Mac | Two fixes pushed, waiting for confirmation |
-| City reacts to wind | Trees, cloths, flags, smoke and dust move with the same gust as the kite |
-| Fewer draw calls | For a steady 60 FPS on mid-range phones |
+| Kite types with their own flight | Patang, fast patang, tukkal, raia, pipa with tail, mini, giant |
+| Dori and firki types | Different cord strength, coating and reel speed |
+| Desktop loading on the owner's Mac | Fixes pushed, waiting for confirmation |
 
 ## Pending
 

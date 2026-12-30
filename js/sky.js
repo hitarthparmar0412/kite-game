@@ -3,18 +3,17 @@
 import * as THREE from 'three';
 
 const COMMON = /* glsl */`
-precision highp float; precision highp sampler3D;
+precision highp float;
 varying vec2 vUv;
-uniform vec3 uSun; uniform float uSunI, uNight, uHaze, uCover, uDense;
-uniform sampler3D uNoise; uniform int uSteps; uniform vec2 uSeed;
+uniform vec3 uSun; uniform float uSunI, uNight, uHaze;
 const float PI=3.14159265;
 vec3 dirOf(vec2 uv){ float a=(uv.x-.5)*2.*PI, e=(uv.y-.5)*PI; return vec3(cos(e)*cos(a), sin(e), cos(e)*sin(a)); }
 vec2 rsi(vec3 o, vec3 d, float r){ float b=dot(o,d), c=dot(o,o)-r*r, h=b*b-c; if(h<0.) return vec2(1e9,-1e9); h=sqrt(h); return vec2(-b-h,-b+h); }
 const float RE=6360e3, RA=6440e3;
 const vec3 BR=vec3(5.8e-6,13.5e-6,33.1e-6), BM=vec3(3.5e-6,4.4e-6,5.7e-6), BO=vec3(.65e-6,1.881e-6,.085e-6);
 float oz(float h){ return max(0.,1.-abs(h-25000.)/15000.); }   // ozone keeps twilight blue instead of green
-vec3 trans(vec3 p, vec3 l){ float t=rsi(p,l,RA).y/8., dr=0., dm=0., d0=0.;
-  for(int i=0;i<8;i++){ float h=max(0.,length(p+l*t*(float(i)+.5))-RE); dr+=exp(-h/8000.)*t; dm+=exp(-h/1300.)*t; d0+=oz(h)*t; }
+vec3 trans(vec3 p, vec3 l){ float t=rsi(p,l,RA).y/6., dr=0., dm=0., d0=0.;
+  for(int i=0;i<6;i++){ float h=max(0.,length(p+l*t*(float(i)+.5))-RE); dr+=exp(-h/8000.)*t; dm+=exp(-h/1300.)*t; d0+=oz(h)*t; }
   return exp(-(BR*dr + BM*uHaze*1.1*dm + BO*d0)); }
 vec3 atmos(vec3 d){
   d.y=max(d.y,.004); d=normalize(d);
@@ -22,50 +21,64 @@ vec3 atmos(vec3 d){
   for(int i=0;i<20;i++){ float t1=L*pow(float(i+1)/20.,2.4), ds=t1-prev; vec3 p=o+d*(prev+ds*.5); prev=t1;
     float h=max(0.,length(p)-RE), hr=exp(-h/8000.)*ds, hm=exp(-h/1300.)*ds; dr+=hr*.5; dm+=hm*.5; d0+=oz(h)*ds;
     vec3 a=exp(-(BR*dr+BM*uHaze*1.1*dm+BO*d0)); dr+=hr*.5; dm+=hm*.5;
-    vec3 T=trans(p,uSun)*a; if(rsi(p,uSun,RE).x>0.) T*=smoothstep(-.09,.0,uSun.y); sR+=T*hr; sM+=T*hm; }
+    vec3 T=trans(p,uSun)*a; T*=mix(1.,smoothstep(-.09,.0,uSun.y),step(0.,rsi(p,uSun,RE).x)); sR+=T*hr; sM+=T*hm; }
   float mu=dot(d,uSun), g=.78, pr=3./(16.*PI)*(1.+mu*mu), pm=3./(8.*PI)*((1.-g*g)*(1.+mu*mu))/((2.+g*g)*pow(1.+g*g-2.*g*mu,1.5));
   vec3 c=uSunI*(sR*BR*pr + sM*BM*uHaze*pm);
   c+=uSunI*.0045*mix(vec3(.35,.55,1.),vec3(1.,.8,.62),exp(-d.y*5.))*smoothstep(-.1,.3,uSun.y); // multiple scattering fill
   vec3 n=mix(vec3(.011,.019,.045),vec3(.105,.066,.050),exp(-d.y*6.5));
   return mix(c,n,uNight);
 }
-vec3 sunCol(){ return uNight>.5 ? vec3(.30,.38,.55)*.16 : trans(vec3(0.,RE+60.,0.),normalize(vec3(uSun.x,max(uSun.y,.02),uSun.z)))*uSunI*.055; }
 `;
 const VS = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
 
 const ATMOS_FS = COMMON + `void main(){ gl_FragColor=vec4(atmos(dirOf(vUv)),1.); }`;
 
-const CLOUD_FS = COMMON + /* glsl */`
-const float H0=1100., H1=2700.;
-float dens(vec3 p, bool hi){
-  float h=(p.y-H0)/(H1-H0); if(h<0.||h>1.) return 0.;
-  vec3 q=p*.00019+vec3(uSeed.x,0.,uSeed.y);
-  float base=textureLod(uNoise,q,0.).r*.62+textureLod(uNoise,q*2.17+.3,0.).r*.38;
-  float patchy=textureLod(uNoise,q*.19+.7,0.).r;
-  float cov=clamp(uCover+(patchy-.5)*.9,0.,1.);
-  float prof=smoothstep(0.,.07,h)*smoothstep(1.,.18+.5*patchy,h);
-  float d=base*prof-(1.-cov)*.62; if(d<=0.) return 0.;
-  if(hi){ float e=textureLod(uNoise,q*6.3,0.).g*.6+textureLod(uNoise,q*15.,0.).g*.4; d-=(1.-e)*.24*(1.-.5*d); }
-  return clamp(d*4.2,0.,1.)*uDense;
-}
-float hg(float m,float g){ return (1.-g*g)/(4.*PI*pow(1.+g*g-2.*g*m,1.5)); }
+// Clouds are written for picky desktop compilers (Windows / Direct3D): fixed loop counts, no early exits,
+// explicit texture levels everywhere, and the sky colour comes from the baked map instead of being recomputed.
+const CLOUD_HEAD = /* glsl */`
+precision highp float; precision highp sampler3D;
+varying vec2 vUv;
+uniform vec3 uSun, uSunL; uniform float uNight, uCover, uDense; uniform vec2 uSeed;
+uniform sampler3D uNoise; uniform sampler2D uAtm;
+const float PI=3.14159265;
+vec3 dirOf(vec2 uv){ float a=(uv.x-.5)*2.*PI, e=(uv.y-.5)*PI; return vec3(cos(e)*cos(a), sin(e), cos(e)*sin(a)); }
+vec3 skyAt(vec3 d){ return textureLod(uAtm,vec2(atan(d.z,d.x)/(2.*PI)+.5, asin(clamp(d.y,-1.,1.))/PI+.5),0.).rgb; }
+vec4 nz(vec3 p){ return textureLod(uNoise,p,0.); }
+float hg(float m,float g){ return (1.-g*g)/(4.*PI*pow(max(1e-4,1.+g*g-2.*g*m),1.5)); }
 float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+`;
+const CLOUD_FS = CLOUD_HEAD + /* glsl */`
+const float H0=1100., H1=2700.;
+float shape(vec3 p){
+  float h=clamp((p.y-H0)/(H1-H0),0.,1.); vec3 q=p*.00019+vec3(uSeed.x,0.,uSeed.y);
+  float base=nz(q).r*.62+nz(q*2.17+.3).r*.38, patchy=nz(q*.19+.7).r;
+  float cov=clamp(uCover+(patchy-.5)*.9,0.,1.);
+  return base*smoothstep(0.,.07,h)*smoothstep(1.,.18+.5*patchy,h)-(1.-cov)*.62;
+}
+float dens(vec3 p){ float d=shape(p); vec3 q=p*.00019+vec3(uSeed.x,0.,uSeed.y); float e=nz(q*6.3).g*.6+nz(q*15.).g*.4; return clamp((d-(1.-e)*.24*(1.-.5*d))*4.2,0.,1.)*uDense; }
+float densLo(vec3 p){ return clamp((shape(p)-.07)*4.2,0.,1.)*uDense; }
 void main(){
-  vec3 d=dirOf(vUv); if(d.y<.018){ gl_FragColor=vec4(0.,0.,0.,1.); return; }
-  float t0=H0/d.y, t1=min(H1/d.y,t0+9000.), ds=(t1-t0)/float(uSteps), t=t0+ds*hash(gl_FragCoord.xy), mu=dot(d,uSun);
-  float T=1.; vec3 C=vec3(0.); vec3 L=sunCol()*(uNight>.5?2.2:3.1);
-  vec3 amb=atmos(normalize(vec3(d.x*.3,.8,d.z*.3)))*1.15+atmos(normalize(vec3(d.x,.12,d.z)))*.35;
+  vec3 d=dirOf(vUv); float up=step(.018,d.y), dy=max(d.y,.018), mu=dot(d,uSun);
+  float t0=H0/dy, t1=min(H1/dy,t0+9000.), ds=(t1-t0)/float(STEPS), t=t0+ds*hash(gl_FragCoord.xy);
+  float Tr=1.; vec3 C=vec3(0.), L=uSunL*mix(3.1,2.2,uNight);
+  vec3 amb=skyAt(normalize(vec3(d.x*.3,.8,d.z*.3)))*1.15+skyAt(normalize(vec3(d.x,.12,d.z)))*.35;
   float ph=mix(hg(mu,.72),hg(mu,-.18),.45)*4.*PI*.42+.32;
-  for(int i=0;i<96;i++){ if(i>=uSteps) break; vec3 p=d*t; float s=T<.02?0.:dens(p,true);
-    if(s>.002){ float od=0., st=70.; vec3 q=p; vec3 l=normalize(vec3(uSun.x,max(uSun.y,.10),uSun.z));
-      for(int j=0;j<6;j++){ q+=l*st; od+=dens(q,j<2)*st; st*=1.55; }
-      float b=exp(-od*.0085), b2=exp(-od*.0019)*.42; float pow_=1.-exp(-s*ds*.03);
-      float h=(p.y-H0)/(H1-H0); vec3 S=L*ph*max(b,b2)*mix(.55,1.,pow_)+amb*(.35+.75*h)+uNight*vec3(.05,.03,.02)*(1.-h);
-      float a=1.-exp(-s*ds*.0105); C+=T*a*S; T*=1.-a; }
-    t+=ds; }
-  float far=1.-exp(-t0/16000.); vec3 A=atmos(d); C=mix(C,A*(1.-T),far*.92);
-  float fade=smoothstep(.018,.07,d.y); gl_FragColor=vec4(C*fade,mix(1.,T,fade));
+  vec3 l=normalize(vec3(uSun.x,max(uSun.y,.10),uSun.z));
+  for(int i=0;i<STEPS;i++){
+    vec3 p=vec3(d.x,dy,d.z)*t; float s=dens(p);
+    float od=densLo(p+l*60.)*110.+densLo(p+l*230.)*230.+densLo(p+l*620.)*480.+densLo(p+l*1250.)*760.;
+    float b=exp(-od*.0085), b2=exp(-od*.0019)*.42, pw=1.-exp(-s*ds*.03), h=clamp((p.y-H0)/(H1-H0),0.,1.);
+    vec3 S=L*ph*max(b,b2)*mix(.55,1.,pw)+amb*(.35+.75*h)+uNight*vec3(.05,.03,.02)*(1.-h);
+    float a=1.-exp(-s*ds*.0105); C+=Tr*a*S; Tr*=1.-a; t+=ds;
+  }
+  float far=1.-exp(-t0/16000.); C=mix(C,skyAt(vec3(d.x,dy,d.z))*(1.-Tr),far*.92);
+  float fade=smoothstep(.018,.07,d.y)*up; gl_FragColor=vec4(min(C*fade,vec3(60.)),mix(1.,Tr,fade));
 }`;
+// last resort for very weak or broken drivers: one flat, softly lit layer, no loops at all
+const FLAT_FS = CLOUD_HEAD + /* glsl */`
+float f(vec2 p){ vec3 q=vec3(p.x,.4,p.y); float c=nz(q*.9+uSeed.x).r*.55+nz(q*2.3).r*.28+nz(q*6.1).g*.17; return smoothstep(.62-uCover*.5,.86-uCover*.5,c); }
+void main(){ vec3 d=dirOf(vUv); float dy=max(d.y,.02); vec2 p=d.xz/dy*.16+uSeed; float a=f(p), s=f(p+normalize(uSun.xz+1e-4)*.03); vec3 c=uSunL*mix(2.4,.7,s)+skyAt(normalize(vec3(d.x*.3,.8,d.z*.3)))*.7;
+  float far=exp(-1./(dy*9.)), k=a*.92*smoothstep(.02,.12,d.y); c=mix(skyAt(vec3(d.x,dy,d.z)),c,far); gl_FragColor=vec4(c*k,1.-k); }`;
 
 const SPHERE_FS = /* glsl */`
 precision highp float; varying vec3 vDir;
@@ -115,38 +128,47 @@ export class Sky {
     const H = THREE.HalfFloatType, opt = { type: H, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, generateMipmaps: false };
     this.atm = new THREE.WebGLRenderTarget(512, 256, opt); this.cl = new THREE.WebGLRenderTarget(q.sky, q.sky / 2, opt); this.comp = new THREE.WebGLRenderTarget(512, 256, opt);
     this.haze = new THREE.WebGLRenderTarget(64, 32, opt);
-    this.u = { uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunI: { value: 22 }, uNight: { value: 0 }, uHaze: { value: 2 }, uCover: { value: .5 }, uDense: { value: 1 }, uNoise: { value: this.noise }, uSteps: { value: q.skySteps }, uSeed: { value: new THREE.Vector2() } };
+    this.u = { uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunI: { value: 22 }, uNight: { value: 0 }, uHaze: { value: 2 }, uCover: { value: .5 }, uDense: { value: 1 }, uNoise: { value: this.noise }, uSunL: { value: new THREE.Vector3() }, uAtm: { value: this.atm.texture }, uSeed: { value: new THREE.Vector2() }, uSteps: { value: q.skySteps } };
     const M = fs => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: this.u, depthTest: false, depthWrite: false });
-    this.mA = M(ATMOS_FS); this.mC = M(CLOUD_FS);
+    this.M = M; this.mA = M(ATMOS_FS); this.tier = 0;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mA); this.quad.frustumCulled = false; this.sc = new THREE.Scene(); this.sc.add(this.quad);
     this.su = { uAtm: { value: this.atm.texture }, uCloud: { value: this.cl.texture }, uSun: this.u.uSun, uSunC: { value: new THREE.Color() }, uDrift: { value: 0 }, uNight: this.u.uNight, uTime: { value: 0 } };
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(3000, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: this.su, fragmentShader: SPHERE_FS,
       vertexShader: `varying vec3 vDir; void main(){ vDir=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }` }));
-    this.mesh.frustumCulled = false; this.mesh.renderOrder = -10;
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; this.mesh.matrixAutoUpdate = false;   // drawn after all solid things, so hidden sky costs nothing
     this.mComp = new THREE.ShaderMaterial({ vertexShader: `varying vec3 vDir; varying vec2 vUv; void main(){ vUv=uv; vDir=vec3(0.); gl_Position=vec4(position.xy,0.,1.); }`, depthTest: false, depthWrite: false, uniforms: this.su,
       fragmentShader: SPHERE_FS.replace('varying vec3 vDir;', 'varying vec2 vUv;').replace('vec3 d=normalize(vDir);', 'float a0=(vUv.x-.5)*2.*PI,e0=(vUv.y-.5)*PI; vec3 d=vec3(cos(e0)*cos(a0),sin(e0),cos(e0)*sin(a0));').replace('*60.+', '*0.+').replace('*1.6+', '*.0+').replace(/#include <(tonemapping|colorspace)_fragment>/g, '')
         .replace('gl_FragColor=vec4(c*k.a+k.rgb,1.);', 'vec3 o_=c*k.a+k.rgb; if(d.y<0.) o_*=mix(vec3(1.),vec3(.34,.30,.26),smoothstep(0.,-.25,d.y)); gl_FragColor=vec4(o_,1.);') });
     this.pm = new THREE.PMREMGenerator(renderer);
   }
+  /** 0: full clouds, 1: lighter clouds, 2: flat layer, 3: clear sky */
+  setTier(n) { this.tier = n; const w = n === 0 ? this.q.sky : 1024; if (this.cl.width !== w) this.cl.setSize(w, w / 2); this.mC?.dispose(); this.mC = n > 2 ? null : this.M(n === 2 ? FLAT_FS : `#define STEPS ${n ? 24 : this.q.skySteps}\n` + CLOUD_FS); }
+  linked(m) { const p = this.r.properties.get(m).currentProgram; return !!p && this.r.getContext().getProgramParameter(p.program, 35714) !== false; }
+  /** waits until the graphics card has really finished, without freezing the page */
+async done(max) { const gl = this.r.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t0 = performance.now(), nap = ms => new Promise(r => setTimeout(r, ms)); gl.flush(); if (!f) { await nap(4); return true; } let ok = false;
+    for (;;) { await nap(2); const k = gl.clientWaitSync(f, 0, 0); if (k === gl.ALREADY_SIGNALED || k === gl.CONDITION_SATISFIED) { ok = true; break; } if (k === gl.WAIT_FAILED || gl.isContextLost() || performance.now() - t0 > max) break; } gl.deleteSync(f); return ok; }
+  async clouds(onP) {                                     // thin strips whose height adapts, so no single job is long
+    const W = this.cl.width, H = this.cl.height, gl = this.r.getContext(), lim = this.q.patient ? 1e9 : this.tier ? 4000 : 8000, t0 = performance.now(), cc = this.r.getClearColor(new THREE.Color()), ca = this.r.getClearAlpha(); let y = H >> 1, h = 4;
+    this.r.setRenderTarget(this.cl); this.r.setClearColor(0, 1); this.r.clear(); this.r.setClearColor(cc, ca); if (!this.mC) return true; if (this.tier === 2) { this.pass(this.mC, this.cl); return this.linked(this.mC); }
+    this.cl.scissorTest = true; let ok = true; while (y < H) { const n = Math.min(h, H - y), t = performance.now(); this.cl.scissor.set(0, y, W, n); this.pass(this.mC, this.cl); if (y === H >> 1 && !this.linked(this.mC)) { ok = false; break; } if (!await this.done(Math.min(lim, y === H >> 1 ? 5000 : 1500))) { ok = false; break; } const ms = performance.now() - t; if (y > H >> 1) h = Math.max(2, Math.min(64, Math.round(h * (ms > 20 ? .5 : ms < 10 ? 1.6 : 1))));   // aim for 10-20 ms of work
+      y += n; onP((y - H / 2) / (H / 2)); const el = performance.now() - t0; if (gl.isContextLost() || !document.hidden && (el > lim || (el > lim * .4 && el / ((y - H / 2) / (H / 2)) > lim * 1.6))) { ok = y >= H; break; } }
+    this.cl.scissorTest = false; return ok; }
   pass(mat, rt) { const o = this.r.getRenderTarget(); this.quad.material = mat; this.r.setRenderTarget(rt); this.r.render(this.sc, this.cam); this.r.setRenderTarget(o); }
   /** s: {az, el (deg), haze, cover, dense, night, seed}. Clouds bake in strips so phones never freeze. */
   async bake(s, onProgress, wait) {
     const a = s.az * Math.PI / 180, e = s.el * Math.PI / 180, u = this.u;
     u.uSun.value.set(Math.cos(e) * Math.sin(a), Math.sin(e), -Math.cos(e) * Math.cos(a)).normalize();
     u.uNight.value = s.night ? 1 : 0; u.uHaze.value = s.haze; u.uCover.value = s.cover; u.uDense.value = s.dense ?? 1; u.uSeed.value.set(s.seed * .37, s.seed * .71);
+    if (this.builtFor !== this.q.skySteps + ':' + this.q.sky) { this.builtFor = this.q.skySteps + ':' + this.q.sky; this.setTier(0); } else { const w = this.tier ? 1024 : this.q.sky; if (this.cl.width !== w) this.cl.setSize(w, w / 2); }
     this.pass(this.mA, this.atm); this.pass(this.mA, this.haze);
-    const W = this.cl.width, H = this.cl.height, N = this.q.strips; this.cl.scissorTest = true;
-    const o = this.r.getRenderTarget(), ac = this.r.autoClear; this.r.autoClear = false;
-    // Draw in thin strips and wait for the GPU to finish each one. Strip height adapts so no single job is long.
-    const gl = this.r.getContext(), done = async () => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); const t0 = performance.now(); if (!f) { await wait(); return; } for (;;) { await wait(); const k = gl.clientWaitSync(f, 0, 0); if (k !== gl.TIMEOUT_EXPIRED || performance.now() - t0 > 4000) break; } gl.deleteSync(f); };
-    let y = Math.floor(H / 2), h = 8; const y0 = y; this.cl.scissor.set(0, 0, W, y); this.r.setRenderTarget(this.cl); this.r.setClearColor(0x000000, 1); this.r.clear();
-    while (y < H) { const n = Math.min(h, H - y), t = performance.now(); this.cl.scissor.set(0, y, W, n); this.pass(this.mC, this.cl); await done(); const ms = performance.now() - t; y += n; h = Math.max(4, Math.min(64, Math.round(ms > 26 ? h * .6 : ms < 14 ? h * 1.6 : h))); onProgress && onProgress((y - y0) / (H - y0)); }
-    this.cl.scissorTest = false; this.r.setRenderTarget(o); this.r.autoClear = ac;
     // sun colour on the ground, same maths as the shader
     const T = (l => { const RE = 6360e3, RA = 6440e3, p = [0, RE + 60, 0], b = p[1] * l.y, L = -b + Math.sqrt(b * b - (p[1] * p[1] - RA * RA)); let dr = 0, dm = 0, d0 = 0, n = 32;
       for (let i = 0; i < n; i++) { const t = L * (i + .5) / n, h = Math.max(0, Math.hypot(l.x * t, p[1] + l.y * t, l.z * t) - RE); dr += Math.exp(-h / 8000) * L / n; dm += Math.exp(-h / 1300) * L / n; d0 += Math.max(0, 1 - Math.abs(h - 25000) / 15000) * L / n; }
       return [[5.8e-6, 3.5e-6, .65e-6], [13.5e-6, 4.4e-6, 1.881e-6], [33.1e-6, 5.7e-6, .085e-6]].map(([B, M, O]) => Math.exp(-(B * dr + M * s.haze * 1.1 * dm + O * d0))); })(u.uSun.value.clone().setY(Math.max(.02, u.uSun.value.y)).normalize());
-    this.sunColor = s.night ? new THREE.Color(.45, .56, .85) : new THREE.Color(...T); this.su.uSunC.value.copy(this.sunColor);
+    this.sunColor = s.night ? new THREE.Color(.45, .56, .85) : new THREE.Color(...T); this.su.uSunC.value.copy(this.sunColor); s.night ? u.uSunL.value.set(.048, .061, .088) : u.uSunL.value.set(...this.sunColor.toArray()).multiplyScalar(u.uSunI.value * .055);
+    const o = this.r.getRenderTarget(), ac = this.r.autoClear; this.r.autoClear = false;
+    for (;;) { let ok = false; try { ok = await this.clouds(p => onProgress && onProgress(p)); } catch (e) { console.warn('cloud pass failed', e); } this.cl.scissorTest = false; if (ok || this.tier > 2) break; console.info('Sky: using a lighter cloud pass'); this.setTier(this.tier + 1); }
+    this.r.setRenderTarget(o); this.r.autoClear = ac;
     this.pass(this.mComp, this.comp);
     this.comp.texture.mapping = THREE.EquirectangularReflectionMapping;
     if (this.env) this.env.dispose(); this.env = this.pm.fromEquirectangular(this.comp.texture); return this.env.texture;
