@@ -40,12 +40,12 @@ const float H0=1100., H1=2700.;
 float dens(vec3 p, bool hi){
   float h=(p.y-H0)/(H1-H0); if(h<0.||h>1.) return 0.;
   vec3 q=p*.00019+vec3(uSeed.x,0.,uSeed.y);
-  float base=texture(uNoise,q).r*.62+texture(uNoise,q*2.17+.3).r*.38;
-  float patchy=texture(uNoise,q*.19+.7).r;
+  float base=textureLod(uNoise,q,0.).r*.62+textureLod(uNoise,q*2.17+.3,0.).r*.38;
+  float patchy=textureLod(uNoise,q*.19+.7,0.).r;
   float cov=clamp(uCover+(patchy-.5)*.9,0.,1.);
   float prof=smoothstep(0.,.07,h)*smoothstep(1.,.18+.5*patchy,h);
   float d=base*prof-(1.-cov)*.62; if(d<=0.) return 0.;
-  if(hi){ float e=texture(uNoise,q*6.3).g*.6+texture(uNoise,q*15.).g*.4; d-=(1.-e)*.24*(1.-.5*d); }
+  if(hi){ float e=textureLod(uNoise,q*6.3,0.).g*.6+textureLod(uNoise,q*15.,0.).g*.4; d-=(1.-e)*.24*(1.-.5*d); }
   return clamp(d*4.2,0.,1.)*uDense;
 }
 float hg(float m,float g){ return (1.-g*g)/(4.*PI*pow(1.+g*g-2.*g*m,1.5)); }
@@ -56,7 +56,7 @@ void main(){
   float T=1.; vec3 C=vec3(0.); vec3 L=sunCol()*(uNight>.5?2.2:3.1);
   vec3 amb=atmos(normalize(vec3(d.x*.3,.8,d.z*.3)))*1.15+atmos(normalize(vec3(d.x,.12,d.z)))*.35;
   float ph=mix(hg(mu,.72),hg(mu,-.18),.45)*4.*PI*.42+.32;
-  for(int i=0;i<96;i++){ if(i>=uSteps||T<.02) break; vec3 p=d*t; float s=dens(p,true);
+  for(int i=0;i<96;i++){ if(i>=uSteps) break; vec3 p=d*t; float s=T<.02?0.:dens(p,true);
     if(s>.002){ float od=0., st=70.; vec3 q=p; vec3 l=normalize(vec3(uSun.x,max(uSun.y,.10),uSun.z));
       for(int j=0;j<6;j++){ q+=l*st; od+=dens(q,j<2)*st; st*=1.55; }
       float b=exp(-od*.0085), b2=exp(-od*.0019)*.42; float pow_=1.-exp(-s*ds*.03);
