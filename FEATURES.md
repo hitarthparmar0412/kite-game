@@ -17,7 +17,7 @@ Last updated: 30 December 2026
 | Look around by dragging, 3 terraces to stand on | Fixed viewpoint |
 | Kite looting that repairs your thread | No looting |
 | Dhol beats, wind and thread sounds, "Kai Po Che!" and "Lapet!" | No music or shouts |
-| 8 kite designs, 3 thread types, practice mode | Little choice |
+| 8 paper designs, practice mode | Little choice |
 | Touch and keyboard controls, progress saved on the device | Login needed |
 | No ads, no login | Ads interrupt play |
 | Real wind: gusts that travel across the city, stronger wind higher up, slack and tight thread | Wind and control felt fake |
@@ -32,13 +32,15 @@ Last updated: 30 December 2026
 | Your own hands on the thread, zoom slider, clean screen with no buttons in the way | Buttons covering the sky |
 | Trees, cloths, flag and smoke move with the wind, new light for all 8 stages | Still, flat scenery |
 | No blank flash when the game changes resolution | Flicker |
+| 8 kite types (Patang, Fast patang, Tukkal, Raia, Pipa with tail, Mini, Volantin, Giant), each with its own size, weight, turning and pull | One feel for every kite |
+| 8 dori types, including ones made for pulling or for letting out, and 3 firkis with different reel speed | Little choice |
+| Kite bow bends as the thread tightens | Stiff kites |
+| Last three stages made easier, thread recovers after each cut you win | Targets too hard |
 
 ## In progress
 
 | Feature | Detail |
 |---|---|
-| Kite types with their own flight | Patang, fast patang, tukkal, raia, pipa with tail, mini, giant |
-| Dori and firki types | Different cord strength, coating and reel speed |
 | Desktop loading on the owner's Mac | Fixes pushed, waiting for confirmation |
 
 ## Pending
@@ -51,7 +53,7 @@ Last updated: 30 December 2026
 | Android app | Wrap the web game, then Play Store testing |
 | Rewarded ads | Optional only: watch one to get an extra kite. Never during play |
 | Hindi and Gujarati menus | |
-| More kites, tails and stages | |
+| More paper designs, tails for every kite, more stages | |
 
 ## Launch and earning
 

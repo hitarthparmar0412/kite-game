@@ -10,7 +10,7 @@ export const DESIGNS = [
   { n: 'Patti', c: ['#f5a81c', '#c8202f', '#fdf6e6'], k: 'stripe' }, { n: 'Leheriya', c: ['#0f9a8a', '#fbe9c0', '#e8265f'], k: 'zig' },
   { n: 'Split', c: ['#7a2f9c', '#f7c233', '#fdf6e6'], k: 'half' }, { n: 'Chokdi', c: ['#d8391f', '#1a1c2c', '#f7ead0'], k: 'check' },
   { n: 'White tail', c: ['#f8f3e8', '#d9264b', '#1b6fb0'], k: 'band' }, { n: 'Leaf', c: ['#3f9c3a', '#fbe25a', '#fdf6e6'], k: 'dot' }];
-export function drawDesign(cv, d, S = 512) {
+export function drawDesign(cv, d, S = 512, hem = true) {
   cv.width = cv.height = S; const g = cv.getContext('2d'), [a, b, c] = d.c, s = S / 512; g.scale(s, s); g.fillStyle = a; g.fillRect(0, 0, 512, 512);
   if (d.k === 'dot') { g.fillStyle = b; g.beginPath(); g.arc(256, 238, 84, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(256, 238, 48, 0, 7); g.fill(); g.beginPath(); g.moveTo(256, 512); g.lineTo(150, 400); g.lineTo(362, 400); g.fill(); }
   if (d.k === 'moon') { g.fillStyle = b; g.beginPath(); g.arc(256, 226, 100, 0, 7); g.fill(); g.fillStyle = a; g.beginPath(); g.arc(256, 186, 92, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(256, 512); g.lineTo(140, 396); g.lineTo(372, 396); g.fill(); }
@@ -23,28 +23,49 @@ export function drawDesign(cv, d, S = 512) {
   // tissue grain, glued hem, creases
   for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${i % 2 ? '255,255,255' : '60,30,20'},${.015 + Math.random() * .035})`; g.fillRect(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 46, 1); }
   g.strokeStyle = 'rgba(40,20,10,.10)'; g.lineWidth = 1.5; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(Math.random() * 512, Math.random() * 512); g.lineTo(Math.random() * 512, Math.random() * 512); g.stroke(); }
-  g.strokeStyle = 'rgba(60,30,10,.28)'; g.lineWidth = 9; g.beginPath(); g.moveTo(256, 0); g.lineTo(512, 256); g.lineTo(256, 512); g.lineTo(0, 256); g.closePath(); g.stroke(); return cv;
+  if (!hem) return cv; g.strokeStyle = 'rgba(60,30,10,.28)'; g.lineWidth = 9; g.beginPath(); g.moveTo(256, 0); g.lineTo(512, 256); g.lineTo(256, 512); g.lineTo(0, 256); g.closePath(); g.stroke(); return cv;
 }
 if (sponsor && sponsor.name) DESIGNS.push({ n: String(sponsor.name).slice(0, 18), c: [/^#[0-9a-f]{6}$/i.test(sponsor.color) ? sponsor.color : '#d8345f', '#fff6e6', '#2c1030'], k: 'text', t: String(sponsor.logoText || sponsor.name).slice(0, 14) });
-let G0, S0; const texs = [];
-function kiteGeo() {
-  if (G0) return G0; const n = 16, p = [], u = [], ix = []; const at = (a, b) => { const x = (a - b) / 2, y = (a + b) / 2; p.push(x * .56, y * .5, -.62 * x * x * .56 - .04 * y * y); u.push(x * .5 + .5, y * .5 + .5); };
-  for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) at(i / n * 2 - 1, j / n * 2 - 1);
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const k = i * (n + 1) + j; ix.push(k, k + n + 1, k + n + 2, k, k + n + 2, k + 1); }
-  const k = p.length / 3; p.push(0, -.44, -.005, -.10, -.62, -.03, .10, -.62, -.03); u.push(.5, .12, .3, .02, .7, .02); ix.push(k, k + 1, k + 2);
-  G0 = new THREE.BufferGeometry(); G0.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G0.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); G0.setIndex(ix); G0.computeVertexNormals();
-  const sp = []; sp.push([new THREE.CylinderGeometry(.0065, .0065, 1.02, 6), T(0, -.01, .012), '#7a5a34']); const N = 14; for (let i = 0; i < N; i++) { const f = t => { const x = (t * 2 - 1) * .56, X = x / .56; return V(x, .015 + .13 * (1 - X * X), -.62 * X * X * .56 + .012); }; const a = f(i / N), b = f((i + 1) / N), d = b.clone().sub(a), l = d.length(); sp.push([new THREE.CylinderGeometry(.005, .005, l * 1.05, 5), new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), V(1, 1, 1)), '#8a6a40']); }
-  S0 = merge(sp); return G0;
+
+/* ---------- kite types: each has its own outline and its own flight ----------
+   s sail area, m mass, w weight, turn how fast the nose comes round, top speed, drag, size on screen */
+const el = (x, a, b) => b * Math.sqrt(Math.max(0, 1 - (x / a) ** 2)), ab = Math.abs;
+export const KINDS = [
+  { n: 'Patang', d: 'The classic diamond. Good at everything.', s: 1, m: 1, w: 1, turn: 1, top: 1, drag: 1, size: 1, hw: .56, dia: 1, up: t => .5 * (1 - ab(t)), dn: t => -.5 * (1 - ab(t)), fin: 1 },
+  { n: 'Fast patang', d: 'Curved lower edge, no fin. Quick and twitchy, softer pull.', s: .86, m: .78, w: .8, turn: 1.4, top: 1.2, drag: .85, size: .92, hw: .62, up: t => .40 * (1 - ab(t)) + .02, dn: t => .02 - .50 * Math.pow(1 - ab(t), 1.5) },
+  { n: 'Tukkal', d: 'Three bows, rounded wings. Heavy, strong pull, slow to turn.', s: 1.28, m: 1.35, w: 1.5, turn: .72, top: .92, drag: 1.15, size: 1.16, hw: .62, up: t => .10 + el(t * .62, .62, .25) + .13 * Math.exp(-((t / .13) ** 2)), dn: t => { const x = ab(t) * .62; return x < .34 ? -.24 - el(x, .34, .20) : .10 - el(x, .62, .25); }, fin: 1 },
+  { n: 'Raia', d: 'Wide swept wings. Glides far to the sides.', s: 1.08, m: .92, w: .85, turn: 1.12, top: 1.14, drag: .8, size: 1.06, hw: .70, up: t => .36 * Math.pow(1 - ab(t), .85), dn: t => -.50 * Math.pow(1 - ab(t), 2.1) + .0 },
+  { n: 'Pipa', d: 'Six sides and a long tail. A little heavy, calm to turn.', s: 1.05, m: 1.12, w: 1.2, turn: .8, top: .92, drag: 1.7, size: 1, hw: .42, up: t => .34 + .12 * (1 - ab(t)), dn: t => -.14 - .34 * (1 - ab(t)), tail: 1, steady: 1 },
+  { n: 'Mini', d: 'Tiny and very quick. Light pull, so it cuts slowly.', s: .62, m: .58, w: .5, turn: 1.65, top: 1.22, drag: .7, size: .66, hw: .54, dia: 1, up: t => .5 * (1 - ab(t)), dn: t => -.5 * (1 - ab(t)), fin: 1 },
+  { n: 'Volantin', d: 'Flat stiff square. Dives and climbs hard, needs a steady hand.', s: 1.12, m: .9, w: .95, turn: 1.2, top: 1.1, drag: .95, size: .98, hw: .5, dia: 1, up: t => .5 * (1 - ab(t)), dn: t => -.5 * (1 - ab(t)) },
+  { n: 'Giant', d: 'Huge sail. Pulls and cuts hardest, but slow, and gusts load the thread.', s: 1.65, m: 1.85, w: 2.0, turn: .55, top: .86, drag: 1.3, size: 1.5, hw: .60, up: t => .46 * (1 - ab(t)) + .03, dn: t => .03 - .50 * Math.pow(1 - ab(t), .8) }];
+export const REELS = [{ n: 'Wooden firki', d: 'Even in both directions.', in: 1, run: 1, i: 1 }, { n: 'Big wheel', d: 'Winds in fast, slow to let line run.', in: 1.3, run: .55, i: 1.8 }, { n: 'Bearing firki', d: 'Spins free, so line runs out quickly. Slower to wind in.', in: .86, run: 2, i: .4 }];
+const geos = [], texs = {};
+function kiteGeo(ki) {
+  if (geos[ki]) return geos[ki]; const K = KINDS[ki], w = K.hw, p = [], u = [], ix = [], n = 24, m = 12; let lo = 9, hi = -9; for (let i = 0; i <= 60; i++) { const t = i / 30 - 1; lo = Math.min(lo, K.dn(t)); hi = Math.max(hi, K.up(t)); }
+  const zAt = (x, y) => -.35 * x * x - .04 * y * y; for (let i = 0; i <= n; i++) { const t = i / n * 2 - 1, a = K.up(t), b = Math.min(a, K.dn(t)); for (let j = 0; j <= m; j++) { const y = b + (a - b) * j / m, x = t * w; p.push(x, y, zAt(x, y)); u.push(t * .5 + .5, (y - lo) / (hi - lo)); } }
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const q = i * (m + 1) + j; ix.push(q, q + m + 1, q + m + 2, q, q + m + 2, q + 1); }
+  if (K.fin) { const q = p.length / 3, y = K.dn(0); p.push(0, y + .06, -.005, -.10, y - .12, -.03, .10, y - .12, -.03); u.push(.5, .12, .3, .02, .7, .02); ix.push(q, q + 1, q + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals();
+  const sp = [], top = K.up(0), bot = K.dn(0), stick = (f, r, N = 14) => { for (let i = 0; i < N; i++) { const a = f(i / N), b = f((i + 1) / N), d = b.clone().sub(a), l = d.length(); if (l > 1e-4) sp.push([new THREE.CylinderGeometry(r, r, l * 1.05, 5), new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), V(1, 1, 1)), '#8a6a40']); } };
+  sp.push([new THREE.CylinderGeometry(.0065, .0065, top - bot + .02, 6), T(0, (top + bot) / 2, .012), '#7a5a34']); const bow = (hw, y0, rise) => stick(t => { const x = (t * 2 - 1) * hw, X = x / hw, y = y0 + rise * (1 - X * X); return V(x, y, zAt(x, y) + .012); }, .005);
+  if (K.n === 'Tukkal') { bow(w, .10, .16); bow(w, .10, -.17); bow(.34, -.24, -.12); } else if (K.n === 'Pipa') { stick(t => V((t * 2 - 1) * w, .32, zAt((t * 2 - 1) * w, .32) + .012), .005, 8); stick(t => V((t * 2 - 1) * w, -.10, zAt((t * 2 - 1) * w, -.1) + .012), .005, 8); } else bow(w, K.up(1) + .01, K.up(0) * .30);
+  let tail = null; if (K.tail) { const q = [], r = [['#e8265f', '#fbf3e4', '#f6b51e'], .11]; for (let i = 0; i < 26; i++) { const y = bot - .06 - i * .085; for (const s of [-1, 1]) q.push([new THREE.PlaneGeometry(r[1], .035), T(s * .05, y, 0, .3 * s, 0, s * .5), r[0][i % 3]]); q.push([new THREE.PlaneGeometry(.008, .09), T(0, y, 0), '#ffffff']); } tail = merge(q); }
+  return geos[ki] = { g, s: merge(sp), tail };
 }
-export function kiteTexture(i) { if (!texs[i]) { const t = new THREE.CanvasTexture(drawDesign(document.createElement('canvas'), DESIGNS[i])); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; texs[i] = t; } return texs[i]; }
+export function kiteTexture(i, ki = 0) { const key = i + (KINDS[ki].dia ? 'd' : 'f'); if (!texs[key]) { const t = new THREE.CanvasTexture(drawDesign(document.createElement('canvas'), DESIGNS[i], 512, key.endsWith('d'))); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; texs[key] = t; } return texs[key]; }
+/** flat picture of a kite type in a paper design, for the menus */
+export function drawKind(cv, ki, di, S = 160) { const K = KINDS[ki], g = cv.getContext('2d'); cv.width = S; cv.height = K.tail ? S * 1.25 : S; const im = drawDesign(document.createElement('canvas'), DESIGNS[di], 256, false); let lo = 9, hi = -9; for (let i = 0; i <= 60; i++) { const t = i / 30 - 1; lo = Math.min(lo, K.dn(t)); hi = Math.max(hi, K.up(t)); } const f = S * .92 / 1.24, cx = S / 2, cy = S * .47 + (hi + lo) / 2 * f, P = (t, y) => [cx + t * K.hw * f, cy - y * f]; g.beginPath(); for (let i = 0; i <= 60; i++) g.lineTo(...P(i / 30 - 1, K.up(i / 30 - 1))); for (let i = 60; i >= 0; i--) { const t = i / 30 - 1; g.lineTo(...P(t, Math.min(K.up(t), K.dn(t)))); } g.closePath(); g.save(); g.clip(); g.drawImage(im, cx - K.hw * f, cy - hi * f, K.hw * 2 * f, (hi - lo) * f); g.restore(); g.strokeStyle = 'rgba(44,16,48,.45)'; g.lineWidth = S / 80; g.stroke(); g.beginPath(); g.moveTo(...P(0, K.up(0))); g.lineTo(...P(0, K.dn(0))); g.stroke(); if (K.fin || K.tail) { g.fillStyle = DESIGNS[di].c[2]; const [x, y] = P(0, K.dn(0)), n = K.tail ? 5 : 1; for (let i = 0; i < n; i++) { g.beginPath(); g.moveTo(x, y + i * S * .055); g.lineTo(x - S * .045, y + (i + 1) * S * .055 + 2); g.lineTo(x + S * .045, y + (i + 1) * S * .055 + 2); g.fill(); } } return cv; }
 let spar;
 export class KiteMesh extends THREE.Group {
-  constructor(i) { super(); kiteGeo(); this.flap = { value: Math.random() * 9 }; this.str = { value: 1 };
-    this.mat = patch(new THREE.MeshStandardMaterial({ map: kiteTexture(i), side: THREE.DoubleSide, roughness: .62 }), { uniforms: { uFlap: this.flap, uStr: this.str }, vHead: 'uniform float uFlap,uStr;',
-      vBegin: 'float e_=smoothstep(.1,.56,abs(position.x)+abs(position.y)*.9); transformed.z+=sin(uFlap*17.+position.x*13.+position.y*9.)*.020*e_*uStr+sin(uFlap*29.-position.y*21.)*.010*e_*uStr; if(position.y<-.45) transformed.z+=sin(uFlap*23.)*.05*uStr;',
+  constructor(i, ki = 0) { super(); const G = kiteGeo(ki); this.ki = ki; this.size = KINDS[ki].size; this.flap = { value: Math.random() * 9 }; this.str = { value: 1 }; this.bow = { value: 0 }; const un = { uFlap: this.flap, uStr: this.str, uBow: this.bow }, head = 'uniform float uFlap,uStr,uBow;';
+    // the cross-bow bends back further as the thread tightens
+    this.mat = patch(new THREE.MeshStandardMaterial({ map: kiteTexture(i, ki), side: THREE.DoubleSide, roughness: .62 }), { uniforms: un, vHead: head,
+      vBegin: 'float e_=smoothstep(.1,.56,abs(position.x)+abs(position.y)*.9); transformed.z+=sin(uFlap*17.+position.x*13.+position.y*9.)*.020*e_*uStr+sin(uFlap*29.-position.y*21.)*.010*e_*uStr-uBow*position.x*position.x; if(position.y<-.45) transformed.z+=sin(uFlap*23.)*.05*uStr;',
       fOut: 'float tr_=max(0.,dot(-normal,uSunV)); outgoingLight+=pow(diffuseColor.rgb,vec3(1.25))*uSunC*(tr_*.62+.05)+diffuseColor.rgb*uNight*vec3(.42,.36,.32);', noFogA: true });
-    this.paper = new THREE.Mesh(G0, this.mat); this.add(this.paper); spar = spar || patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 })); this.add(new THREE.Mesh(S0, spar)); this.frustumCulled = false; }
-  skin(i) { this.mat.map = kiteTexture(i); }
+    this.paper = new THREE.Mesh(G.g, this.mat); this.add(this.paper); spar = spar || patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 })); this.sp = new THREE.Mesh(G.s, spar); this.add(this.sp);
+    if (G.tail) { this.tail = new THREE.Mesh(G.tail, patch(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .7 }), { uniforms: un, vHead: head, vBegin: 'float k_=max(0.,-.5-position.y); transformed.x+=sin(uFlap*5.-position.y*3.4)*.13*k_; transformed.z-=k_*k_*.16+sin(uFlap*4.-position.y*2.6)*.08*k_;', fOut: 'outgoingLight+=diffuseColor.rgb*(uSunC*.22+uNight*vec3(.42,.36,.32));' })); this.tail.frustumCulled = false; this.add(this.tail); } this.frustumCulled = false; }
+  skin(i) { this.mat.map = kiteTexture(i, this.ki); }
 }
 
 /* ---------- thread: camera-facing ribbon that never gets thinner than a pixel ---------- */
@@ -80,11 +101,14 @@ export const Wind = {
 };
 
 /* ---------- flight: a paper plate on a thread, solved 120 times a second ---------- */
-export const THREADS = [{ n: 'Balanced', coat: 1, hp: 100, d: 'Good at everything' }, { n: 'Sharp glass', coat: 1.28, hp: 84, d: 'Cuts faster, wears faster' }, { n: 'Nine-cord', coat: .84, hp: 126, d: 'Hard to cut, slow to cut others' }];
+export const THREADS = [{ n: 'Six-cord', coat: 1, hp: 100, th: 1, d: 'Even cotton dori. Good at everything.' }, { n: 'Sharp glass', coat: 1.28, hp: 84, th: .9, d: 'Heavy glass coat. Cuts faster, wears faster.' }, { n: 'Nine-cord', coat: .84, hp: 126, th: 1.25, d: 'Thick. Hard to cut, slow to cut others.' },
+  { n: 'Four-cord', coat: 1.1, hp: 86, th: .7, d: 'Thin and light. Little drag, so the kite answers faster.' }, { n: 'Twelve-cord', coat: .74, hp: 146, th: 1.6, d: 'The toughest. Heavy, so the kite answers slower.' }, { n: 'Kheench manjha', coat: .92, hp: 98, th: 1, pf: -1, d: 'Made for pulling. Cuts a third harder while you pull.' }, { n: 'Dheel manjha', coat: .92, hp: 98, th: 1, pf: 1, d: 'Made for letting out. Cuts a third harder while line runs.' }, { n: 'Plain saddi', coat: .62, hp: 118, th: .9, d: 'No glass at all. For practice and looting: it barely cuts.' }];
 export const LMIN = 18, LMAX = 128, H = 1 / 120; const MASS = .35, REEL = .14, WT = 1.2, PLATE = .30, TILT = .61;
 const eR = V(0, 0, 0), eU = V(0, 0, 0), eE = V(0, 0, 0), Wv = V(0, 0, 0), Va = V(0, 0, 0), Nv = V(0, 0, 0), Fo = V(0, 0, 0);
 export class Flyer {
-  constructor(anchor, coat = 1, hp = 100) { this.a = anchor; this.coat = coat; this.max = hp; this.pos = V(0, 0, 0); this.vel = V(0, 0, 0); this.prev = V(0, 0, 0); this.alpha = 1; this.n = V(0, 0, -1); this.reset(); }
+  constructor(anchor, coat = 1, hp = 100) { this.a = anchor; this.coat = coat; this.max = hp; this.pos = V(0, 0, 0); this.vel = V(0, 0, 0); this.prev = V(0, 0, 0); this.alpha = 1; this.n = V(0, 0, -1); this.gear(); this.reset(); }
+  /** kite type, reel and thread change the real forces, for you and for rivals alike */
+  gear(kind = KINDS[0], reel = REELS[0], dori = null) { this.K = kind; this.M = MASS * kind.m; this.W = WT * kind.w; this.P = PLATE * kind.s; this.R = reel; this.th = dori ? dori.th : 1; this.pf = dori ? dori.pf || 0 : 0; this.D = .034 * kind.drag * (.6 + .4 * this.th); return this; }
   reset(L = 15, el = .42, az = 0) { Object.assign(this, { az, el, L, d: L, nose: 0, om: 0, tx: 0, ty: .15, tvx: 0, tvy: 0, T: .5, N: 12, v: 0, act: 0, jk: 0, hp: this.max, over: 0, drag: 1, launch: 5, slack: 0, U: 8, g: .5, end: 0, rem: 0, spin: 1, eh: el, down: 0, minL: 0 }); this.vel.set(0, 0, 0); this.place(); this.prev.copy(this.pos); }
   axes() { const c = Math.cos(this.el), s = Math.sin(this.el), C = Math.cos(this.az), S = Math.sin(this.az); eE.set(S * c, s, -C * c); eR.set(C, 0, S); eU.set(-S * s, c, C * s); }
   place() { this.axes(); this.n.copy(eE); this.d = Math.min(this.d, this.L); this.pos.copy(eE).multiplyScalar(this.d).add(this.a); }
@@ -93,29 +117,29 @@ export class Flyer {
   sub(inp, act, pro, sens) {
     const dt = H; let ix = inp.x, iy = inp.y; if (this.launch > 0) { this.launch = this.L > 45 || this.launch < dt ? 0 : this.launch - dt; act = 1; ix = iy = 0; pro = false; }
     const lo = this.L <= LMIN && act < 0, hi = this.L >= LMAX && act > 0; if (lo || hi) act = 0; this.end = lo ? -1 : hi ? 1 : 0; this.act = act;
-    this.axes(); this.U = Wind.at(this.pos, Wv); this.g = Wind.gust(this.pos.x, this.pos.z); Va.copy(Wv).sub(this.vel); const sp = Va.length(), ve = Va.dot(eE), vx = this.vel.dot(eR), vy = this.vel.dot(eU), auth = cl(sp / 8, .3, 1.35);
+    this.axes(); this.U = Wind.at(this.pos, Wv); this.g = Wind.gust(this.pos.x, this.pos.z); Va.copy(Wv).sub(this.vel); const sp = Va.length(), ve = Va.dot(eE), vx = this.vel.dot(eR), vy = this.vel.dot(eU), auth = cl(sp / 8, .3, 1.35) * Math.pow(this.K.turn, .6);
     // ---- what the hand asks the paper to do
     let ux = 0, uy = 0;
     if (pro) {                                       // fighter kite: tight = straight, slack = spin
       if (Math.abs(ix) > .3) this.spin = ix < 0 ? -1 : 1; const loose = cl(1 - this.T / .40, 0, 1), want = this.spin * (loose * 8 + (act >= 0 ? .22 : 0)) + ix * 1.5 * (1 - loose);
       this.om += (want - this.om) * Math.min(1, dt * (act < 0 ? 11 : 6)); this.nose += this.om * dt; const t = Math.sin(.58) * (1 - .45 * loose); ux = Math.sin(this.nose) * t; uy = Math.cos(this.nose) * t; this.tx = ux; this.ty = uy;
     } else {
-      const m = Math.hypot(ix, iy), top = (9.5 + (act < 0 ? 4 : act > .2 ? -1.5 : 0)) * sens; let gx, gy; if (m > .12) { gx = ix * top; gy = iy * top; if (Math.abs(iy) > .25) this.eh = this.el; else gy += cl((this.eh - this.el) * this.d * .8, -4, 5); } else if (inp.hold) { if (Math.abs(act) > .05) this.eh = this.el; gx = 0; gy = cl((Math.max(.42, this.eh) - this.el) * this.d * .8, -4, 4); } else { this.eh = this.el; gx = cl((Wind.veer - this.az) * this.d * .35, -4, 4); gy = cl((.60 - this.el) * this.d * .55, -4.5, 4.5); }
+      const m = Math.hypot(ix, iy), top = (9.5 + (act < 0 ? 4 : act > .2 ? -1.5 : 0)) * sens * this.K.top; let gx, gy; if (m > .12) { gx = ix * top; gy = iy * top; if (Math.abs(iy) > .25) this.eh = this.el; else gy += cl((this.eh - this.el) * this.d * .8, -4, 5); } else if (inp.hold) { if (Math.abs(act) > .05) this.eh = this.el; gx = 0; gy = cl((Math.max(.42, this.eh) - this.el) * this.d * .8, -4, 4); } else { this.eh = this.el; gx = cl((Wind.veer - this.az) * this.d * .35, -4, 4); gy = cl((.60 - this.el) * this.d * .55, -4.5, 4.5); }
       if (this.el < .17 && gy < 2) gy = 2 + (0.17 - this.el) * 40; if (this.el > .9 && gy > 0) gy *= cl((.98 - this.el) / .08, 0, 1);
-      const gain = 3.6 * auth; let fx = MASS * (gx - vx) * gain, fy = MASS * (gy - vy) * gain + WT * Math.cos(this.el); const F = Math.hypot(fx, fy), q = PLATE * sp; const wx = Va.dot(eR), wy = Va.dot(eU);
+      const gain = 3.6 * auth * (this.K.steady ? 1.6 : 1); let fx = this.M * (gx - vx) * gain, fy = this.M * (gy - vy) * gain + this.W * Math.cos(this.el); const F = Math.hypot(fx, fy), q = this.P * sp; const wx = Va.dot(eR), wy = Va.dot(eU);
       const cap = Math.sin(TILT); let s = 0; if (F > 1e-4) { const dx = fx / F, dy = fy / F, along = wx * dx + wy * dy; s = F / Math.max(.5, q * Math.max(.6, ve)); for (let i = 0; i < 3; i++) { s = cl(s, 0, Math.sin(TILT)); s = F / Math.max(.4, q * Math.max(.5, ve * Math.sqrt(1 - s * s) + along * s)); } fx = dx * s; fy = dy * s; if (s > cap) { fy = cl(fy, -cap, cap * (Math.abs(ix) > .3 && iy > .3 ? .75 : 1)); const m2 = Math.sqrt(Math.max(.0, cap * cap - fy * fy)); fx = cl(fx, -m2, m2); } }
       const w = 13 * auth; this.tvx += ((fx - this.tx) * w * w - 1.7 * w * this.tvx) * dt; this.tvy += ((fy - this.ty) * w * w - 1.7 * w * this.tvy) * dt; this.tx += this.tvx * dt; this.ty += this.tvy * dt; const tm = Math.hypot(this.tx, this.ty); if (tm > .62) { this.tx *= .62 / tm; this.ty *= .62 / tm; }
       ux = this.tx; uy = this.ty; const nd = inp.hold && Math.abs(inp.nose) > .05 ? inp.nose : Math.atan2(this.tx, this.ty + .16); let e = nd - this.nose; e = Math.atan2(Math.sin(e), Math.cos(e)); this.om += (e * 120 * auth * auth - 17 * auth * this.om) * dt; this.nose += this.om * dt;
     }
     // ---- forces
     const c = Math.sqrt(Math.max(0, 1 - ux * ux - uy * uy)); Nv.copy(eE).multiplyScalar(c).addScaledVector(eR, ux).addScaledVector(eU, uy); this.n.copy(Nv); const vn = Va.dot(Nv);
-    Fo.copy(Nv).multiplyScalar(PLATE * (vn > 0 ? 1 : .15) * vn * sp).addScaledVector(Va, .034 * sp); Fo.y -= WT; if (this.drag < 1) Fo.addScaledVector(eR, -MASS * 2.6 * vx).addScaledVector(eU, -MASS * 2.6 * vy);     // crossed threads rub
-    const Fr = Fo.dot(eE), taut = this.d >= this.L - .012; this.vel.addScaledVector(Fo, dt / MASS); let vr = this.vel.dot(eE), ten = 0; const v0 = this.v;
+    Fo.copy(Nv).multiplyScalar(this.P * (vn > 0 ? 1 : .15) * vn * sp).addScaledVector(Va, this.D * sp); Fo.y -= this.W; if (this.drag < 1) Fo.addScaledVector(eR, -this.M * 2.6 * vx).addScaledVector(eU, -this.M * 2.6 * vy);     // crossed threads rub
+    const Fr = Fo.dot(eE), taut = this.d >= this.L - .012; this.vel.addScaledVector(Fo, dt / this.M); let vr = this.vel.dot(eE), ten = 0; const v0 = this.v;
     // ---- the thread only ever pulls
-    if (act > .02) { const fr = .5 + .045 * Math.abs(this.v) * this.v + (1 - act) * (6 + 2.2 * Math.max(0, this.v)); if (taut) { const a = (Fr - fr) / (MASS + REEL); this.v = cl(this.v + a * dt, 0, 13); ten = Math.max(0, Fr - MASS * a); } else this.v = Math.max(0, this.v - (fr / REEL) * dt * .25); }
-    else { const want = act * 6.6 / (1 + Math.pow(this.N / 110, 2)) * (taut ? 1 : 1.45); this.v += (want - this.v) * Math.min(1, dt * (act < 0 ? 9 : 15)); }
+    if (act > .02) { const fr = (.5 + .045 * Math.abs(this.v) * this.v + (1 - act) * (6 + 2.2 * Math.max(0, this.v))) / this.R.run; if (taut) { const a = (Fr - fr) / (this.M + REEL * this.R.i); this.v = cl(this.v + a * dt, 0, 13); ten = Math.max(0, Fr - this.M * a); } else this.v = Math.max(0, this.v - (fr / (REEL * this.R.i)) * dt * .25); }
+    else { const want = act * 6.6 * this.R.in / (1 + Math.pow(this.N / 110, 2)) * (taut ? 1 : 1.45); this.v += (want - this.v) * Math.min(1, dt * (act < 0 ? 9 : 15)); }
     this.jk += (Math.abs(this.v - v0) / dt - this.jk) * dt * 2.2; this.L = cl(this.L + this.v * dt, 8, LMAX); if (this.L >= LMAX && this.v > 0 || this.L <= 8) this.v = 0;
-    this.pos.addScaledVector(this.vel, dt); eE.copy(this.pos).sub(this.a); let d = eE.length(); eE.multiplyScalar(1 / Math.max(d, 1e-3)); if (d > this.L) { vr = this.vel.dot(eE); if (vr > this.v) { const j = vr - this.v; if (!(act > .02 && taut)) ten = MASS * j / dt; this.vel.addScaledVector(eE, -j); } d = this.L; this.pos.copy(this.a).addScaledVector(eE, d); }
+    this.pos.addScaledVector(this.vel, dt); eE.copy(this.pos).sub(this.a); let d = eE.length(); eE.multiplyScalar(1 / Math.max(d, 1e-3)); if (d > this.L) { vr = this.vel.dot(eE); if (vr > this.v) { const j = vr - this.v; if (!(act > .02 && taut)) ten = this.M * j / dt; this.vel.addScaledVector(eE, -j); } d = this.L; this.pos.copy(this.a).addScaledVector(eE, d); }
     this.d = d; this.slack = this.L - d; this.az = Math.atan2(eE.x, -eE.z); this.el = Math.asin(cl(eE.y, -1, 1));
     if (this.el < .045) { this.el = .045; this.d = d; this.axes(); this.pos.copy(eE).multiplyScalar(d).add(this.a); if (this.vel.y < 0) this.vel.y = 0; this.vel.multiplyScalar(.96); this.down += dt; } else this.down = Math.max(0, this.down - dt);
     ten = Math.min(ten, 160); this.N += (ten - this.N) * Math.min(1, dt * 14); const ref = Math.pow(Wind.base / 8, 1.5); this.T += (cl(.197 * Math.pow(Math.max(0, this.N) / ref, .37), 0, 1.3) - this.T) * Math.min(1, dt * 16); this.over = this.T > .98 ? this.over + dt : Math.max(0, this.over - dt * 2);
@@ -126,14 +150,15 @@ export class Flyer {
    Wear per second on a thread = coating x sawing speed x both tensions x how concentrated the wear is x the read:
    pull beats hold (one spot is sawn), letting out beats pull (tight thread burns), holding beats letting out (loose line is sliced).
    Jerky reversals add shock wear, so random mashing loses. */
-export const K = 33;
+export const K = 29;
 export function wear(vic, att, upper) {
   const pv = cl(-vic.v / 4, 0, 1), rv = cl(vic.v / 6, 0, 1), ra = cl(att.v / 6, 0, 1), sa = cl(1 - Math.abs(att.v) / 2.5, 0, 1);
   const saw = .12 + Math.abs(vic.v - att.v) / 8, still = 1 / (1 + .12 * Math.abs(vic.v)), jerk = 1 + Math.min(1, .05 * Math.max(0, (vic.jk || 0) - 8));
   const read = 1 + C1 * pv * ra + C2 * rv * sa;          // a tight line dragged over a running one burns; a loose running line is sliced by a steady one
-  return K * att.coat * saw * (.34 + vic.T) * (.05 + 1.25 * att.T) * still * jerk * read * (upper ? 1.14 : 1);
+  const edge = att.pf ? 1 + .36 * cl(att.v * att.pf / 4.5, 0, 1) : 1;      // dori made for one direction
+  return K * att.coat * edge * saw * (.34 + vic.T) * (.05 + 1.25 * att.T) * still * jerk * read * (upper ? 1.14 : 1);
 }
-const C1 = 1.4, C2 = 1.35;
+const C1 = 2.1, C2 = 1.8;
 /** closest points of hand->kite segments */
 export function closest(A, B, o) {
   const p = A.a, q = A.pos, r = B.a, u = B.pos, ax = q.x - p.x, ay = q.y - p.y, az = q.z - p.z, bx = u.x - r.x, by = u.y - r.y, bz = u.z - r.z, rx = p.x - r.x, ry = p.y - r.y, rz = p.z - r.z;
@@ -146,7 +171,7 @@ const X = V(0, 0, 0), Y = V(0, 0, 0), Z = V(0, 0, 0), M = new THREE.Matrix4(), Q
 export function pose(mesh, f, dt, wob) {
   const n = f.nose + wob, c = Math.cos(f.el), s = Math.sin(f.el), C = Math.cos(f.az), S = Math.sin(f.az), sn = Math.sin(n), cn = Math.cos(n); Z.copy(f.n).multiplyScalar(-1); Z.y -= .10; Z.normalize();
   Y.set(C * sn - S * s * cn, c * cn, S * sn + C * s * cn); Y.addScaledVector(Z, -Y.dot(Z)).normalize(); X.copy(Y).cross(Z); M.makeBasis(X, Y, Z); Q.setFromRotationMatrix(M);
-  mesh.quaternion.slerp(Q, Math.min(1, dt * 22)); mesh.position.lerpVectors(f.prev, f.pos, f.alpha); mesh.scale.setScalar(3.1 * (1 + f.d / 130)); mesh.flap.value += dt * (.55 + (f.U || 8) * .055 + f.T * .5); mesh.str.value = 1.7 - f.T * .75 + (f.slack > .3 ? .7 : 0);
+  mesh.quaternion.slerp(Q, Math.min(1, dt * 22)); mesh.position.lerpVectors(f.prev, f.pos, f.alpha); mesh.scale.setScalar(3.1 * (mesh.size || 1) * (1 + f.d / 130)); if (mesh.bow) mesh.bow.value += (.42 * f.T - .16 - mesh.bow.value) * Math.min(1, dt * 10); mesh.flap.value += dt * (.55 + (f.U || 8) * .055 + f.T * .5); mesh.str.value = 1.7 - f.T * .75 + (f.slack > .3 ? .7 : 0);
 }
 
 /* ---------- reading the fight ---------- */
@@ -154,7 +179,7 @@ const WISH = { '-1': { v: -4.8, T: .93 }, 0: { v: 0, T: .64 }, 1: { v: 7.6, T: .
 /** Best move against what the other side is doing right now. Rivals use it, and so does the on-screen hint.
  *  self.minL = distance to the crossing: pull in past it and the lines come apart. up: +1 when self's line is on top. */
 export function best(self, other, up) {
-  let b = 0, bs = -1e9; const s = { coat: self.coat };
+  let b = 0, bs = -1e9; const s = { coat: self.coat, pf: self.pf };
   for (const a of [-1, 0, 1]) { if (a < 0 && self.L < Math.max(LMIN, self.minL || 0) + 5 || a > 0 && self.L > LMAX - 6) continue; s.v = WISH[a].v; s.T = WISH[a].T; const sc = wear(other, s, up > 0) / other.max - 1.05 * wear(s, other, up < 0) / self.max + (a === sg(self.act) ? .004 : 0); if (sc > bs) { bs = sc; b = a; } }
   return b;
 }
