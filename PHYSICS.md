@@ -16,7 +16,7 @@ What the game simulates, where it lives in the code, and what it is based on. Th
 
 ## The wind
 
-Stronger higher up, rough near the roofs, slowly changing direction, with gusts that travel across the city. The trees, cloths and smoke use the same gust as the kite.
+About 15 to 35 km/h depending on the stage, with lulls. Stronger higher up, rough near the roofs, slowly changing direction, with gusts that travel across the city. The trees, cloths and smoke use the same gust as the kite.
 
 ## The dori
 
@@ -34,16 +34,18 @@ Wear on a thread per second is the product of these. There is no random number i
 | Factor | Effect |
 |---|---|
 | Glass coating | Sharper dori cuts faster and wears faster |
-| Sawing speed | A thread that moves cuts. Two still threads do almost nothing |
+| Sawing speed | The slip between two moving lines at their crossing angle, so two lines that both run out still cut. Two still threads do almost nothing |
 | Tension, both sides | Tight thread bites and is easier to cut |
 | Heat | Rubbing one spot warms it. Hot thread parts sooner and its glass goes dull. Moving thread cools |
 | Crossing angle | Steep is fast, shallow is slow |
-| Height | The thread on top bites harder, most of all with dheel |
-| Reading the rival | Kheench beats holding, dheel beats kheench, holding beats dheel |
+| Height | The thread on top bites harder, most of all with kheench |
+| Move and place | On top: kheench. Below: dheel. A thread held still is sawn in one spot and loses |
+| Hauling right up to the crossing | The other thread catches on your kite, so you must let out |
 
 ## What is a game choice, not proven physics
 
-- The "reading the rival" triangle. Real fliers disagree about dheel against kheench.
+- How much each move wins by. Real fliers disagree about dheel against kheench.
+- No source was found for real pench length, line length or drift speed.
 - Kites are drawn larger than life so you can see them.
 - The exact numbers. They were tuned so fights last a few seconds.
 - While threads are crossed, the kite holds itself steady so the fight is about the thread.
@@ -56,5 +58,6 @@ Wear on a thread per second is the product of these. There is no random number i
 - [Kite control line equation, NASA](https://www.nasa.gov/aeronautics/aeronautics-stem/bga/control-line-eq/)
 - [Line drag notes, Kitesite](https://www.kitesite.com.au/kiterecord/dyneema.html)
 - [How a pech is won and lost, Basant Shop](https://basantshop.com/blog/kite-fighting-pech)
+- [Wind forecast for Uttarayan 2025, DeshGujarat](https://deshgujarat.com/2025/01/13/wind-speed-and-weather-forecast-for-gujarat-during-uttaryan-as-per-imd/)
 - [Kite fight over Kathmandu, Nepali Times](https://nepalitimes.com/kite-fight-over-kathmandu)
 - [How to fly kites, Basant Gala](https://www.basantgala.com/article/how-to-fly-kites-learn-kite-flying-guide/)

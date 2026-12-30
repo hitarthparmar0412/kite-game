@@ -41,6 +41,16 @@ Last updated: 30 December 2026
 | Move checklist in Practice, and an arrow that shows where the nose points | Hard to learn |
 | Kanni settings, thread drag and weight, wind limits, friction heat, crossing angle | Shallow physics |
 | [PHYSICS.md](PHYSICS.md) with the rules and sources | |
+| Rivals now fly real kites too: they cannot steer either, and a person stands where each thread starts | Rivals steered freely while you could not |
+| A pench starts only when threads really meet. Crossed threads stay together | Fights began up to 5 m apart |
+| Pench rule from real fliers: on top pull, below let out, never hold still | Holding still used to win too often |
+| Lighter, uneven wind with lulls, close to January forecasts for Ahmedabad | Wind was too strong and never dropped |
+| Kite can hit a roof if you keep pulling with the nose down | A kite could not crash |
+| Cut kites land on roofs. Your leftover thread falls and is wound in | Kites fell through buildings, thread vanished |
+| Rivals cut each other, and other terraces cheer | Rivals ignored each other |
+| Threads on far kites, kites above the night lanterns, people who move, thinner thread, visible kanni | Sky looked like confetti |
+| Mouse can fly with the left button and look round with the right at the same time | One button blocked the other |
+| Practice list says which way to drag, and shows one line on phones | Moves were not explained, list covered the kite |
 
 ## In progress
 
@@ -57,6 +67,9 @@ Last updated: 30 December 2026
 | Online leaderboard | Needs a backend such as Firebase |
 | Android app | Wrap the web game, then Play Store testing |
 | Rewarded ads | Optional only: watch one to get an extra kite. Never during play |
+| Launch with a helper holding the kite | Today it starts in the air 15 m away |
+| A helper holding your firki | The firki sits on the floor for now |
+| Kites that tear or tangle | |
 | Hindi and Gujarati menus | |
 | More paper designs, tails for every kite, more stages | |
 
