@@ -13,19 +13,18 @@ python3 -m http.server 8080
 
 ## Controls
 
-Two schemes, chosen in Settings. "Hand" is the default.
+Mouse or touch only. The keyboard does not fly the kite (Esc pauses).
 
-| Action | Mouse or touch (Hand) | Keyboard (Hand) | Steering ring |
-|---|---|---|---|
-| Pull the thread | Drag down | A, Space | Space or Pull |
-| Let line out | Drag up | D, Shift | Shift or Let out |
-| Flick the nose | Click or tap the left or right side | S, arrow keys | not needed |
-| Steer | Drag sideways while pulling | flick, then pull | Ring, arrows, W A S D |
-| Small tugs | Mouse wheel | | Mouse wheel |
-| Look around | Right button or second finger | C to look ahead | Drag the view |
-| Zoom | Left slider | Z, X | Left slider |
+| Move | Mouse or touch |
+|---|---|
+| Kheench, pull | Hold and drag down |
+| Dheel, let out | Hold and drag up |
+| Tichki, turn the nose one step | Click or tap |
+| Small tugs | Mouse wheel |
+| Look around | Right button, or a second finger |
+| Zoom | Slider on the left |
 
-Shouts: 1 and 2. Change terrace: V. Pause: P or Esc. Mute: M.
+By default you cannot choose the kite's direction, just like a real patang: loose thread turns the nose, and a pull sends the kite where the nose points. "Easy hand" and "Steering ring" in Settings let you steer. See [PHYSICS.md](PHYSICS.md).
 
 ## How a cut is decided
 

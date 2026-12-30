@@ -36,6 +36,11 @@ Last updated: 30 December 2026
 | 8 dori types, including ones made for pulling or for letting out, and 3 firkis with different reel speed | Little choice |
 | Kite bow bends as the thread tightens | Stiff kites |
 | Last three stages made easier, thread recovers after each cut you win | Targets too hard |
+| Real kite control by default: you choose when to pull, not the direction. Easy modes in Settings | Steering that no real kite has |
+| Mouse and touch only, with kheench, dheel, tichki, up, down and pech all tested | |
+| Move checklist in Practice, and an arrow that shows where the nose points | Hard to learn |
+| Kanni settings, thread drag and weight, wind limits, friction heat, crossing angle | Shallow physics |
+| [PHYSICS.md](PHYSICS.md) with the rules and sources | |
 
 ## In progress
 

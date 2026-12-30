@@ -31,14 +31,16 @@ if (sponsor && sponsor.name) DESIGNS.push({ n: String(sponsor.name).slice(0, 18)
    s sail area, m mass, w weight, turn how fast the nose comes round, top speed, drag, size on screen */
 const el = (x, a, b) => b * Math.sqrt(Math.max(0, 1 - (x / a) ** 2)), ab = Math.abs;
 export const KINDS = [
-  { n: 'Patang', d: 'The classic diamond. Good at everything.', s: 1, m: 1, w: 1, turn: 1, top: 1, drag: 1, size: 1, hw: .56, dia: 1, up: t => .5 * (1 - ab(t)), dn: t => -.5 * (1 - ab(t)), fin: 1 },
-  { n: 'Fast patang', d: 'Curved lower edge, no fin. Quick and twitchy, softer pull.', s: .86, m: .78, w: .8, turn: 1.4, top: 1.2, drag: .85, size: .92, hw: .62, up: t => .40 * (1 - ab(t)) + .02, dn: t => .02 - .50 * Math.pow(1 - ab(t), 1.5) },
-  { n: 'Tukkal', d: 'Three bows, rounded wings. Heavy, strong pull, slow to turn.', s: 1.28, m: 1.35, w: 1.5, turn: .72, top: .92, drag: 1.15, size: 1.16, hw: .62, up: t => .10 + el(t * .62, .62, .25) + .13 * Math.exp(-((t / .13) ** 2)), dn: t => { const x = ab(t) * .62; return x < .34 ? -.24 - el(x, .34, .20) : .10 - el(x, .62, .25); }, fin: 1 },
-  { n: 'Raia', d: 'Wide swept wings. Glides far to the sides.', s: 1.08, m: .92, w: .85, turn: 1.12, top: 1.14, drag: .8, size: 1.06, hw: .70, up: t => .36 * Math.pow(1 - ab(t), .85), dn: t => -.50 * Math.pow(1 - ab(t), 2.1) + .0 },
-  { n: 'Pipa', d: 'Six sides and a long tail. A little heavy, calm to turn.', s: 1.05, m: 1.12, w: 1.2, turn: .8, top: .92, drag: 1.7, size: 1, hw: .42, up: t => .34 + .12 * (1 - ab(t)), dn: t => -.14 - .34 * (1 - ab(t)), tail: 1, steady: 1 },
-  { n: 'Mini', d: 'Tiny and very quick. Light pull, so it cuts slowly.', s: .62, m: .58, w: .5, turn: 1.65, top: 1.22, drag: .7, size: .66, hw: .54, dia: 1, up: t => .5 * (1 - ab(t)), dn: t => -.5 * (1 - ab(t)), fin: 1 },
-  { n: 'Volantin', d: 'Flat stiff square. Dives and climbs hard, needs a steady hand.', s: 1.12, m: .9, w: .95, turn: 1.2, top: 1.1, drag: .95, size: .98, hw: .5, dia: 1, up: t => .5 * (1 - ab(t)), dn: t => -.5 * (1 - ab(t)) },
-  { n: 'Giant', d: 'Huge sail. Pulls and cuts hardest, but slow, and gusts load the thread.', s: 1.65, m: 1.85, w: 2.0, turn: .55, top: .86, drag: 1.3, size: 1.5, hw: .60, up: t => .46 * (1 - ab(t)) + .03, dn: t => .03 - .50 * Math.pow(1 - ab(t), .8) }];
+  { n: 'Patang', vm: 14.5, d: 'The classic diamond. Good at everything.', s: 1, m: 1, w: 1, turn: 1, top: 1, drag: 1, size: 1, hw: .56, dia: 1, up: t => .5 * (1 - ab(t)), dn: t => -.5 * (1 - ab(t)), fin: 1 },
+  { n: 'Fast patang', vm: 14, d: 'Curved lower edge, no fin. Quick and twitchy, softer pull.', s: .86, m: .78, w: .8, turn: 1.4, top: 1.2, drag: .85, size: .92, hw: .62, up: t => .40 * (1 - ab(t)) + .02, dn: t => .02 - .50 * Math.pow(1 - ab(t), 1.5) },
+  { n: 'Tukkal', vm: 17, d: 'Three bows, rounded wings. Heavy, strong pull, slow to turn.', s: 1.28, m: 1.35, w: 1.5, turn: .72, top: .92, drag: 1.15, size: 1.16, hw: .62, up: t => .10 + el(t * .62, .62, .25) + .13 * Math.exp(-((t / .13) ** 2)), dn: t => { const x = ab(t) * .62; return x < .34 ? -.24 - el(x, .34, .20) : .10 - el(x, .62, .25); }, fin: 1 },
+  { n: 'Raia', vm: 14, d: 'Wide swept wings. Glides far to the sides.', s: 1.08, m: .92, w: .85, turn: 1.12, top: 1.14, drag: .8, size: 1.06, hw: .70, up: t => .36 * Math.pow(1 - ab(t), .85), dn: t => -.50 * Math.pow(1 - ab(t), 2.1) + .0 },
+  { n: 'Pipa', vm: 16, d: 'Six sides and a long tail. A little heavy, calm to turn.', s: 1.05, m: 1.12, w: 1.2, turn: .8, top: .92, drag: 1.7, size: 1, hw: .42, up: t => .34 + .12 * (1 - ab(t)), dn: t => -.14 - .34 * (1 - ab(t)), tail: 1, steady: 1 },
+  { n: 'Mini', vm: 13, d: 'Tiny and very quick. Light pull, so it cuts slowly.', s: .78, m: .56, w: .5, turn: 1.65, top: 1.22, drag: .7, size: .66, hw: .54, dia: 1, up: t => .5 * (1 - ab(t)), dn: t => -.5 * (1 - ab(t)), fin: 1 },
+  { n: 'Volantin', vm: 15, d: 'Flat stiff square. Dives and climbs hard, needs a steady hand.', s: 1.12, m: .9, w: .95, turn: 1.2, top: 1.1, drag: .95, size: .98, hw: .5, dia: 1, up: t => .5 * (1 - ab(t)), dn: t => -.5 * (1 - ab(t)) },
+  { n: 'Giant', vm: 15.5, d: 'Huge sail. Pulls and cuts hardest, but slow, and gusts load the thread.', s: 1.65, m: 1.85, w: 2.0, turn: .55, top: .86, drag: 1.3, size: 1.5, hw: .60, up: t => .46 * (1 - ab(t)) + .03, dn: t => .03 - .50 * Math.pow(1 - ab(t), .8) }];
+/** kanni = the bridle knot. Towards the nose: more lift, livelier. Towards the tail: calmer, holds its shape in strong wind */
+export const KANNIS = [{ n: 'Upper knot', d: 'For light wind. More lift and quick turning, but nervous in gusts.', s: 1.12, tilt: 1.12, turn: 1.3, vm: .86 }, { n: 'Middle knot', d: 'The balanced setting.', s: 1, tilt: 1, turn: 1, vm: 1 }, { n: 'Lower knot', d: 'For strong, gusty wind. Calm and steady, turns slowly.', s: .88, tilt: .88, turn: .72, vm: 1.28 }];
 export const REELS = [{ n: 'Wooden firki', d: 'Even in both directions.', in: 1, run: 1, i: 1 }, { n: 'Big wheel', d: 'Winds in fast, slow to let line run.', in: 1.3, run: .55, i: 1.8 }, { n: 'Bearing firki', d: 'Spins free, so line runs out quickly. Slower to wind in.', in: .86, run: 2, i: .4 }];
 const geos = [], texs = {};
 function kiteGeo(ki) {
@@ -108,37 +110,48 @@ const eR = V(0, 0, 0), eU = V(0, 0, 0), eE = V(0, 0, 0), Wv = V(0, 0, 0), Va = V
 export class Flyer {
   constructor(anchor, coat = 1, hp = 100) { this.a = anchor; this.coat = coat; this.max = hp; this.pos = V(0, 0, 0); this.vel = V(0, 0, 0); this.prev = V(0, 0, 0); this.alpha = 1; this.n = V(0, 0, -1); this.gear(); this.reset(); }
   /** kite type, reel and thread change the real forces, for you and for rivals alike */
-  gear(kind = KINDS[0], reel = REELS[0], dori = null) { this.K = kind; this.M = MASS * kind.m; this.W = WT * kind.w; this.P = PLATE * kind.s; this.R = reel; this.th = dori ? dori.th : 1; this.pf = dori ? dori.pf || 0 : 0; this.D = .034 * kind.drag * (.6 + .4 * this.th); return this; }
-  reset(L = 15, el = .42, az = 0) { Object.assign(this, { az, el, L, d: L, nose: 0, om: 0, tx: 0, ty: .15, tvx: 0, tvy: 0, T: .5, N: 12, v: 0, act: 0, jk: 0, hp: this.max, over: 0, drag: 1, launch: 5, slack: 0, U: 8, g: .5, end: 0, rem: 0, spin: 1, eh: el, down: 0, minL: 0 }); this.vel.set(0, 0, 0); this.place(); this.prev.copy(this.pos); }
+  gear(kind = KINDS[0], reel = REELS[0], dori = null, kanni = KANNIS[1]) { this.K = kind; this.M = MASS * kind.m; this.W = WT * kind.w; this.P = PLATE * kind.s * kanni.s; this.tq = kind.turn * kanni.turn; this.tl = TILT * kanni.tilt; this.vm = kind.vm * kanni.vm; this.R = reel; this.th = dori ? dori.th : 1; this.pf = dori ? dori.pf || 0 : 0; this.D = .034 * kind.drag * (.6 + .4 * this.th); return this; }
+  reset(L = 15, el = .42, az = 0) { Object.assign(this, { az, el, L, d: L, nose: 0, om: 0, tx: 0, ty: .15, tvx: 0, tvy: 0, T: .5, N: 12, v: 0, act: 0, jk: 0, sd: 0, heat: 0, bend: 0, tk: 0, age: 9, ls: 0, hp: this.max, over: 0, drag: 1, launch: 5, slack: 0, U: 8, g: .5, end: 0, rem: 0, spin: 1, eh: el, down: 0, minL: 0 }); this.vel.set(0, 0, 0); this.place(); this.prev.copy(this.pos); }
   axes() { const c = Math.cos(this.el), s = Math.sin(this.el), C = Math.cos(this.az), S = Math.sin(this.az); eE.set(S * c, s, -C * c); eR.set(C, 0, S); eU.set(-S * s, c, C * s); }
   place() { this.axes(); this.n.copy(eE); this.d = Math.min(this.d, this.L); this.pos.copy(eE).multiplyScalar(this.d).add(this.a); }
   /** inp {x,y} steering -1..1, act -1 (pull) .. +1 (let out). Runs in fixed 1/120 s slices so every frame rate flies the same. */
   step(dt, inp, act, pro, sens = 1) { this.rem += dt; let n = 0; while (this.rem >= H - 1e-7 && n++ < 24) { this.rem -= H; this.sub(inp, act, pro, sens); } if (this.rem > H) this.rem = 0; }
+  /** the kite decides: it keeps turning the way it already leans, or the way the gust tips it */
+  side(n) { this.spin = Math.abs(n) > .3 ? Math.sign(n) : Math.sin(Wind.t * 1.9 + this.az * 7) > 0 ? 1 : -1; }
+  /** tichki / thumki: a short tug and ease. The nose jumps round one step */
+  tichki() { if (this.age > 1.6) this.side(Math.atan2(Math.sin(this.nose), Math.cos(this.nose))); this.age = 0; this.tk = .24; }
   sub(inp, act, pro, sens) {
     const dt = H; let ix = inp.x, iy = inp.y; if (this.launch > 0) { this.launch = this.L > 45 || this.launch < dt ? 0 : this.launch - dt; act = 1; ix = iy = 0; pro = false; }
     const lo = this.L <= LMIN && act < 0, hi = this.L >= LMAX && act > 0; if (lo || hi) act = 0; this.end = lo ? -1 : hi ? 1 : 0; this.act = act;
-    this.axes(); this.U = Wind.at(this.pos, Wv); this.g = Wind.gust(this.pos.x, this.pos.z); Va.copy(Wv).sub(this.vel); const sp = Va.length(), ve = Va.dot(eE), vx = this.vel.dot(eR), vy = this.vel.dot(eU), auth = cl(sp / 8, .3, 1.35) * Math.pow(this.K.turn, .6);
+    this.axes(); this.U = Wind.at(this.pos, Wv); this.g = Wind.gust(this.pos.x, this.pos.z); Va.copy(Wv).sub(this.vel); const sp = Va.length(), ve = Va.dot(eE), vx = this.vel.dot(eR), vy = this.vel.dot(eU), bend = cl((sp - this.vm) / 7, 0, 1), auth = cl(sp / 8, .3, 1.35) * Math.pow(this.tq, .6) * (1 - .55 * bend), P = this.P * (1 - .3 * bend); this.bend = bend;      // past its wind limit the bow twists: less lift, less control
     // ---- what the hand asks the paper to do
-    let ux = 0, uy = 0;
-    if (pro) {                                       // fighter kite: tight = straight, slack = spin
-      if (Math.abs(ix) > .3) this.spin = ix < 0 ? -1 : 1; const loose = cl(1 - this.T / .40, 0, 1), want = this.spin * (loose * 8 + (act >= 0 ? .22 : 0)) + ix * 1.5 * (1 - loose);
-      this.om += (want - this.om) * Math.min(1, dt * (act < 0 ? 11 : 6)); this.nose += this.om * dt; const t = Math.sin(.58) * (1 - .45 * loose); ux = Math.sin(this.nose) * t; uy = Math.cos(this.nose) * t; this.tx = ux; this.ty = uy;
-    } else {
-      const m = Math.hypot(ix, iy), top = (9.5 + (act < 0 ? 4 : act > .2 ? -1.5 : 0)) * sens * this.K.top; let gx, gy; if (m > .12) { gx = ix * top; gy = iy * top; if (Math.abs(iy) > .25) this.eh = this.el; else gy += cl((this.eh - this.el) * this.d * .8, -4, 5); } else if (inp.hold) { if (Math.abs(act) > .05) this.eh = this.el; gx = 0; gy = cl((Math.max(.42, this.eh) - this.el) * this.d * .8, -4, 4); } else { this.eh = this.el; gx = cl((Wind.veer - this.az) * this.d * .35, -4, 4); gy = cl((.60 - this.el) * this.d * .55, -4.5, 4.5); }
+    let ux = 0, uy = 0, coast = false; const real = pro && !inp.hold;
+    if (real) {
+      // A real patang cannot be steered. Loose thread: the paper goes flat and the nose turns by itself.
+      // Tight thread: the bow bends and it shoots where the nose points at that moment. You only choose WHEN to pull.
+      const n = Math.atan2(Math.sin(this.nose), Math.cos(this.nose)), loose = cl(1 - this.T / .46, 0, 1), tq = Math.sqrt(this.tq) * cl(sp / 8, .7, 1.3); this.tk -= dt; this.age += dt;
+      if (loose > .2 && !this.ls) { this.ls = 1; this.side(n); } else if (loose < .06) this.ls = 0;
+      let want = this.spin * tq * (loose * 6 + (this.tk > 0 ? 3 : 0)); if (act > -.05) want -= Math.sin(n) * .35 * (1 - loose); if (this.el < .2 && act > -.05) want = -n * 2.5;      // close to the roofs the air turns it up again
+      if (bend > 0) want += bend * 2.2 * Math.sin(Wind.t * 7.3 + this.a.x); this.om += (want - this.om) * Math.min(1, dt * (act < -.05 ? 12 : 6)); this.nose += this.om * dt; const m = act < -.05 ? .55 - .45 * act : act > .05 || loose > .2 ? 0 : .17; coast = m === 0; ix = Math.sin(this.nose) * m; iy = Math.cos(this.nose) * m;
+    }
+    {
+      const m = Math.hypot(ix, iy), top = (9.5 + (act < 0 ? 4 : act > .2 ? -1.5 : 0)) * sens * this.K.top; let gx, gy; if (real) { gx = ix * top; gy = coast ? -1.3 : iy * top; if (m < .2 && gy > 0) gy = Math.min(gy, (.66 - this.el) * this.d * .5); this.eh = this.el; } else if (m > .12) { gx = ix * top; gy = iy * top; if (Math.abs(iy) > .25) this.eh = this.el; else gy += cl((this.eh - this.el) * this.d * .8, -4, 5); } else if (inp.hold) { if (Math.abs(act) > .05) this.eh = this.el; gx = 0; gy = cl((Math.max(.42, this.eh) - this.el) * this.d * .8, -4, 4); } else { this.eh = this.el; gx = cl((Wind.veer - this.az) * this.d * .35, -4, 4); gy = cl((.60 - this.el) * this.d * .55, -4.5, 4.5); }
       if (this.el < .17 && gy < 2) gy = 2 + (0.17 - this.el) * 40; if (this.el > .9 && gy > 0) gy *= cl((.98 - this.el) / .08, 0, 1);
-      const gain = 3.6 * auth * (this.K.steady ? 1.6 : 1); let fx = this.M * (gx - vx) * gain, fy = this.M * (gy - vy) * gain + this.W * Math.cos(this.el); const F = Math.hypot(fx, fy), q = this.P * sp; const wx = Va.dot(eR), wy = Va.dot(eU);
-      const cap = Math.sin(TILT); let s = 0; if (F > 1e-4) { const dx = fx / F, dy = fy / F, along = wx * dx + wy * dy; s = F / Math.max(.5, q * Math.max(.6, ve)); for (let i = 0; i < 3; i++) { s = cl(s, 0, Math.sin(TILT)); s = F / Math.max(.4, q * Math.max(.5, ve * Math.sqrt(1 - s * s) + along * s)); } fx = dx * s; fy = dy * s; if (s > cap) { fy = cl(fy, -cap, cap * (Math.abs(ix) > .3 && iy > .3 ? .75 : 1)); const m2 = Math.sqrt(Math.max(.0, cap * cap - fy * fy)); fx = cl(fx, -m2, m2); } }
+      const gain = 3.6 * auth * (this.K.steady ? 1.6 : 1); let fx = this.M * (gx - vx) * gain, fy = this.M * (gy - vy) * gain + this.W * Math.cos(this.el); const F = Math.hypot(fx, fy), q = P * sp; const wx = Va.dot(eR), wy = Va.dot(eU);
+      const cap = Math.sin(this.tl); let s = 0; if (F > 1e-4) { const dx = fx / F, dy = fy / F, along = wx * dx + wy * dy; s = F / Math.max(.5, q * Math.max(.6, ve)); for (let i = 0; i < 3; i++) { s = cl(s, 0, Math.sin(this.tl)); s = F / Math.max(.4, q * Math.max(.5, ve * Math.sqrt(1 - s * s) + along * s)); } fx = dx * s; fy = dy * s; if (s > cap) { fy = cl(fy, -cap, cap * (Math.abs(ix) > .3 && iy > .3 ? .75 : 1)); const m2 = Math.sqrt(Math.max(.0, cap * cap - fy * fy)); fx = cl(fx, -m2, m2); } }
       const w = 13 * auth; this.tvx += ((fx - this.tx) * w * w - 1.7 * w * this.tvx) * dt; this.tvy += ((fy - this.ty) * w * w - 1.7 * w * this.tvy) * dt; this.tx += this.tvx * dt; this.ty += this.tvy * dt; const tm = Math.hypot(this.tx, this.ty); if (tm > .62) { this.tx *= .62 / tm; this.ty *= .62 / tm; }
-      ux = this.tx; uy = this.ty; const nd = inp.hold && Math.abs(inp.nose) > .05 ? inp.nose : Math.atan2(this.tx, this.ty + .16); let e = nd - this.nose; e = Math.atan2(Math.sin(e), Math.cos(e)); this.om += (e * 120 * auth * auth - 17 * auth * this.om) * dt; this.nose += this.om * dt;
+      ux = this.tx; uy = this.ty; const nd = inp.hold && Math.abs(inp.nose) > .05 ? inp.nose : Math.atan2(this.tx, this.ty + .16); let e = nd - this.nose; e = Math.atan2(Math.sin(e), Math.cos(e)); if (!real) { this.om += (e * 120 * auth * auth - 17 * auth * this.om) * dt; this.nose += this.om * dt; }
     }
     // ---- forces
     const c = Math.sqrt(Math.max(0, 1 - ux * ux - uy * uy)); Nv.copy(eE).multiplyScalar(c).addScaledVector(eR, ux).addScaledVector(eU, uy); this.n.copy(Nv); const vn = Va.dot(Nv);
-    Fo.copy(Nv).multiplyScalar(this.P * (vn > 0 ? 1 : .15) * vn * sp).addScaledVector(Va, this.D * sp); Fo.y -= this.W; if (this.drag < 1) Fo.addScaledVector(eR, -this.M * 2.6 * vx).addScaledVector(eU, -this.M * 2.6 * vy);     // crossed threads rub
+    Fo.copy(Nv).multiplyScalar(P * (vn > 0 ? 1 : .15) * vn * sp).addScaledVector(Va, this.D * sp); Fo.y -= this.W + .0006 * this.th * this.d; Fo.addScaledVector(Va, .0102 * this.th * this.d * this.U * this.U / 64 / Math.max(sp, 1));      // half the thread's own weight and wind drag hangs on the kite, more with length and thickness
+    if (this.drag < 1) Fo.addScaledVector(eR, -this.M * 2.6 * vx).addScaledVector(eU, -this.M * 2.6 * vy);     // crossed threads rub
     const Fr = Fo.dot(eE), taut = this.d >= this.L - .012; this.vel.addScaledVector(Fo, dt / this.M); let vr = this.vel.dot(eE), ten = 0; const v0 = this.v;
     // ---- the thread only ever pulls
     if (act > .02) { const fr = (.5 + .045 * Math.abs(this.v) * this.v + (1 - act) * (6 + 2.2 * Math.max(0, this.v))) / this.R.run; if (taut) { const a = (Fr - fr) / (this.M + REEL * this.R.i); this.v = cl(this.v + a * dt, 0, 13); ten = Math.max(0, Fr - this.M * a); } else this.v = Math.max(0, this.v - (fr / (REEL * this.R.i)) * dt * .25); }
     else { const want = act * 6.6 * this.R.in / (1 + Math.pow(this.N / 110, 2)) * (taut ? 1 : 1.45); this.v += (want - this.v) * Math.min(1, dt * (act < 0 ? 9 : 15)); }
-    this.jk += (Math.abs(this.v - v0) / dt - this.jk) * dt * 2.2; this.L = cl(this.L + this.v * dt, 8, LMAX); if (this.L >= LMAX && this.v > 0 || this.L <= 8) this.v = 0;
+    this.jk *= Math.exp(-dt * 2.2); const sd = this.v > 1.8 ? 1 : this.v < -1.8 ? -1 : 0; if (sd && sd !== this.sd) { if (this.sd) this.jk += 15; this.sd = sd; }   // shock comes from flipping between pull and let out, not from short tugs
+     this.L = cl(this.L + this.v * dt, 8, LMAX); if (this.L >= LMAX && this.v > 0 || this.L <= 8) this.v = 0;
     this.pos.addScaledVector(this.vel, dt); eE.copy(this.pos).sub(this.a); let d = eE.length(); eE.multiplyScalar(1 / Math.max(d, 1e-3)); if (d > this.L) { vr = this.vel.dot(eE); if (vr > this.v) { const j = vr - this.v; if (!(act > .02 && taut)) ten = this.M * j / dt; this.vel.addScaledVector(eE, -j); } d = this.L; this.pos.copy(this.a).addScaledVector(eE, d); }
     this.d = d; this.slack = this.L - d; this.az = Math.atan2(eE.x, -eE.z); this.el = Math.asin(cl(eE.y, -1, 1));
     if (this.el < .045) { this.el = .045; this.d = d; this.axes(); this.pos.copy(eE).multiplyScalar(d).add(this.a); if (this.vel.y < 0) this.vel.y = 0; this.vel.multiplyScalar(.96); this.down += dt; } else this.down = Math.max(0, this.down - dt);
@@ -147,17 +160,22 @@ export class Flyer {
 }
 
 /* ---------- THE CLASH RULE: no dice anywhere ----------
-   Wear per second on a thread = coating x sawing speed x both tensions x how concentrated the wear is x the read:
-   pull beats hold (one spot is sawn), letting out beats pull (tight thread burns), holding beats letting out (loose line is sliced).
-   Jerky reversals add shock wear, so random mashing loses. */
-export const K = 29;
-export function wear(vic, att, upper) {
+   Wear per second on a thread = the other thread's glass x sawing speed x both tensions x crossing angle x its own heat x height x the read.
+   Heat: rubbing one spot warms it. Hot cotton parts faster and hot glass goes dull. Moving thread carries the heat away.
+   The read: pull beats hold (one spot is sawn), letting out beats pull (tight thread burns), holding beats letting out (loose line is sliced).
+   Flipping wildly between pull and let out adds shock wear, so random mashing loses. */
+export const K = 27;
+export function wear(vic, att, upper, sin = .8) {
   const pv = cl(-vic.v / 4, 0, 1), rv = cl(vic.v / 6, 0, 1), ra = cl(att.v / 6, 0, 1), sa = cl(1 - Math.abs(att.v) / 2.5, 0, 1);
-  const saw = .12 + Math.abs(vic.v - att.v) / 8, still = 1 / (1 + .12 * Math.abs(vic.v)), jerk = 1 + Math.min(1, .05 * Math.max(0, (vic.jk || 0) - 8));
-  const read = 1 + C1 * pv * ra + C2 * rv * sa;          // a tight line dragged over a running one burns; a loose running line is sliced by a steady one
-  const edge = att.pf ? 1 + .36 * cl(att.v * att.pf / 4.5, 0, 1) : 1;      // dori made for one direction
-  return K * att.coat * edge * saw * (.34 + vic.T) * (.05 + 1.25 * att.T) * still * jerk * read * (upper ? 1.14 : 1);
+  const saw = .12 + Math.abs(vic.v - att.v) / 8, spread = 1 / (1 + .07 * Math.abs(vic.v)), jerk = 1 + Math.min(1, .05 * Math.max(0, (vic.jk || 0) - 8));
+  const read = 1 + C1 * pv * ra + C2 * rv * sa, edge = att.pf ? 1 + .36 * cl(att.v * att.pf / 4.5, 0, 1) : 1;      // pf: dori made for one direction
+  const hot = (1 + .6 * (vic.heat || 0)) * (1 - .25 * (att.heat || 0)), cross = .7 + .375 * sin, high = upper ? 1.14 + .08 * ra : 1;      // steep crossings bite, dheel from above bites most
+  return K * att.coat * edge * saw * (.34 + vic.T) * (.05 + 1.25 * att.T) * spread * jerk * read * hot * cross * high;
 }
+/** friction heat at the contact, 0 cool to about 1 smoking */
+export function rub(f, rate, dt) { const v = Math.abs(f.v), stay = 1 / (1 + v * v / 2.5); f.heat = cl(f.heat + (stay * rate / 5 * (.35 + f.T) * .8 - f.heat * (.22 + .4 * v)) * dt, 0, 1); }
+/** sine of the angle at which two threads cross */
+export function crossing(A, B) { const ax = A.pos.x - A.a.x, ay = A.pos.y - A.a.y, az = A.pos.z - A.a.z, bx = B.pos.x - B.a.x, by = B.pos.y - B.a.y, bz = B.pos.z - B.a.z, d = (ax * bx + ay * by + az * bz) / Math.max(1e-3, Math.hypot(ax, ay, az) * Math.hypot(bx, by, bz)); return Math.sqrt(Math.max(0, 1 - d * d)); }
 const C1 = 2.1, C2 = 1.8;
 /** closest points of hand->kite segments */
 export function closest(A, B, o) {
@@ -180,7 +198,7 @@ const WISH = { '-1': { v: -4.8, T: .93 }, 0: { v: 0, T: .64 }, 1: { v: 7.6, T: .
  *  self.minL = distance to the crossing: pull in past it and the lines come apart. up: +1 when self's line is on top. */
 export function best(self, other, up) {
   let b = 0, bs = -1e9; const s = { coat: self.coat, pf: self.pf };
-  for (const a of [-1, 0, 1]) { if (a < 0 && self.L < Math.max(LMIN, self.minL || 0) + 5 || a > 0 && self.L > LMAX - 6) continue; s.v = WISH[a].v; s.T = WISH[a].T; const sc = wear(other, s, up > 0) / other.max - 1.05 * wear(s, other, up < 0) / self.max + (a === sg(self.act) ? .004 : 0); if (sc > bs) { bs = sc; b = a; } }
+  for (const a of [-1, 0, 1]) { if (a < 0 && self.L < Math.max(LMIN, self.minL || 0) + 5 || a > 0 && self.L > LMAX - 6) continue; s.heat = (self.heat || 0) * (a ? .4 : 1); s.v = WISH[a].v; s.T = WISH[a].T; const sc = wear(other, s, up > 0) / other.max - 1.05 * wear(s, other, up < 0) / self.max + (a === sg(self.act) ? .004 : 0); if (sc > bs) { bs = sc; b = a; } }
   return b;
 }
 export const sg = a => a < -.2 ? -1 : a > .2 ? 1 : 0;
@@ -200,6 +218,6 @@ export function newClash(me, b) { closest(me, b, tm); tm.p.add(tm.q).multiplySca
 /** one slice of a clash. Returns 'win' | 'lose' | 'apart' | null. Pure arithmetic: same flight, same cut. */
 export function clashStep(k, me, dt) {
   const b = k.b; closest(me, b, tm); k.t += dt; k.up = Math.sign(tm.p.y - tm.q.y); k.pc.copy(k.c); k.c.lerp(tm.p.add(tm.q).multiplyScalar(.5), Math.min(1, dt * 8)); k.s = tm.s; k.q = tm.t; me.minL = tm.s * me.d; b.minL = tm.t * b.d; me.drag = b.drag = .42; k.apart = tm.d > 8.5 || tm.s > .995 || tm.t > .995 ? k.apart + dt : 0;
-  k.dm = wear(me, b, k.up < 0); k.db = wear(b, me, k.up > 0); k.rate = Math.abs(me.v - b.v); me.hp -= k.dm * dt; const i = sg(me.act) + 1, j = sg(b.act) + 1; k.log[i * 3 + j] += k.dm * dt; if (!b.remote) { b.hp -= k.db * dt; k.bLog[j * 3 + i] += k.db * dt; }
+  k.rate = Math.abs(me.v - b.v); k.sin = crossing(me, b); rub(me, k.rate, dt); rub(b, k.rate, dt); k.dm = wear(me, b, k.up < 0, k.sin); k.db = wear(b, me, k.up > 0, k.sin); me.hp -= k.dm * dt; const i = sg(me.act) + 1, j = sg(b.act) + 1; k.log[i * 3 + j] += k.dm * dt; if (!b.remote) { b.hp -= k.db * dt; k.bLog[j * 3 + i] += k.db * dt; }
   return !b.remote && b.hp <= 0 ? 'win' : me.hp <= 0 ? 'lose' : k.apart > .5 ? 'apart' : null;
 }
